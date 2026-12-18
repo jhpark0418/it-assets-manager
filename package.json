@@ -1,10 +1,10 @@
 {
   "name": "it-assets-manager",
   "version": "1.0.0",
-  "description": "An Electron application with React and TypeScript",
+  "description": "사내 IT 자산 관리 시스템",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "jh.park",
+  "homepage": "",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
