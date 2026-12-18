@@ -1,11 +1,12 @@
+import { APP_NAME } from '@shared/constants/app.constants'
 import { useEffect, useState } from 'react'
 
 function App(): React.JSX.Element {
-  const appName = window.api.appName
+  const appName = APP_NAME
   const [version, setVersion] = useState<string>('')
 
   useEffect(() => {
-    window.api.getAppVersion().then((result) => setVersion(result))
+    window.api.app.getVersion().then((result) => setVersion(result))
   }, [])
 
   return (

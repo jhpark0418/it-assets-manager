@@ -1,11 +1,14 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import icon from '../../resources/icon.png?asset'
+import { APP_NAME } from '@shared/constants/app.constants'
+import { IPC_CHANNELS } from '@shared/ipc/channels'
+import type { AppInfoResponse } from '@shared/dtos/app-info.dto'
 
 console.log('[Lifecycle] Main Process Started')
 
 function createWindow(): void {
+  console.log(APP_NAME)
   console.log('[Lifecycle] Creating Window')
 
   // Create the browser window.
@@ -17,7 +20,6 @@ function createWindow(): void {
     resizable: true,
     show: false,
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
@@ -61,8 +63,15 @@ app.whenReady().then(() => {
   })
 
   // IPC test
-  ipcMain.handle('app:getVersion', () => {
+  ipcMain.handle(IPC_CHANNELS.APP.GET_VERSION, () => {
     return app.getVersion()
+  })
+
+  ipcMain.handle(IPC_CHANNELS.APP.GET_INFO, (): AppInfoResponse => {
+    return {
+      name: APP_NAME,
+      version: app.getVersion()
+    }
   })
 
   createWindow()

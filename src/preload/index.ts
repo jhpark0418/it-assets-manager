@@ -1,9 +1,10 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge } from 'electron'
+import { appApi } from './apis/app.api'
+import { API } from '@shared/ipc/api.contract'
 
 // Custom APIs for renderer
-const api = {
-  appName: 'IT Assets Manager',
-  getAppVersion: () => ipcRenderer.invoke('app:getVersion')
+const api: API = {
+  app: appApi
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

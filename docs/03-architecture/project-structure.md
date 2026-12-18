@@ -3,17 +3,17 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 ID | ARC-002 |
-| 버전 | v0.4.0 |
+| 버전 | v0.6.0 |
 | 작성일 | 2026-12-18 |
-| 상태 | Draft (Main Process, Preload, Renderer 및 Shared 설계 완료) |
+| 상태 | Draft (기본 IPC 통신 계약 및 검증 완료) |
 | 관련 문서 | [ADR-0001. 프로젝트 아키텍처 선택](adr/0001-architecture-selection.md) |
-| 관련 실습 | Stage 02 / 실습 02-A, 02-B, 03, 04-A, 04-B, 05 |
+| 관련 실습 | Stage 02 / 실습 02-A, 02-B, 03, 04-A, 04-B, 05, 06-A~D, 07-A~F |
 
 ## 1. 목적 및 범위
 
-본 문서는 ADR-0001에서 채택한 기능 중심 계층형 아키텍처를 실제 프로젝트의 디렉터리 및 코드 책임으로 구체화한다. 현재 버전은 Main Process의 업무 모듈, 계층 구조, 초기화, 인프라 배치 및 기본 의존성 원칙, Preload의 업무별 API 구조 및 보안 경계, Renderer의 기능 중심 구조와 UI·데이터 접근 책임, Shared의 업무별 데이터 계약과 중앙 통신 규격을 정의한다.
+본 문서는 ADR-0001에서 채택한 기능 중심 계층형 아키텍처를 실제 프로젝트의 디렉터리 및 코드 책임으로 구체화한다. 현재 버전은 Main Process의 업무 모듈, 계층 구조, 초기화, 인프라 배치 및 기본 의존성 원칙, Preload의 업무별 API 구조 및 보안 경계, Renderer의 기능 중심 구조와 UI·데이터 접근 책임, Shared의 업무별 데이터 계약과 중앙 통신 규격, TypeScript 및 electron-vite 경로 별칭 설정, 기본 IPC 채널과 API 계약 구현을 정의한다.
 
-Path Alias와 상세 통신 규격은 후속 실습에서 본 문서에 추가한다. 아래 구조는 목표 설계이며 실제 파일 생성 또는 구현 완료를 의미하지 않는다.
+현재 구현된 IPC 규격과 향후 채널 규칙은 [IPC 인터페이스 명세서](../05-interface/ipc-specification.md)에서 관리한다. 아래 구조는 목표 설계이며 실제 파일 생성 또는 구현 완료를 의미하지 않는다.
 
 ## 2. 전체 소스코드 구조
 
@@ -219,7 +219,7 @@ Preload는 통신 경계이므로 Main과 같은 Handler, Service, Repository �
 
 | 그룹 | 담당 범위 | 호출 형태 예시 |
 |---|---|---|
-| app | 앱 공통 정보 | window.api.app.getVersion() |
+| app | 앱 공통 정보 | window.api.app.getVersion(), window.api.app.getInfo() |
 | assets | 자산 관리 | window.api.assets.getAll() |
 | departments | 부서 관리 | window.api.departments.getAll() |
 | employees | 직원 관리 | window.api.employees.resign(...) |
@@ -227,7 +227,7 @@ Preload는 통신 경계이므로 Main과 같은 Handler, Service, Repository �
 | maintenance | 유지보수 이력 | window.api.maintenance.getAll() |
 | software | 설치 현황 및 라이선스 | window.api.software.getLicenses() |
 
-위 메서드명과 인자는 구조를 설명하기 위한 예시이며, 실제 IPC 채널명, 요청·응답 타입 및 시그니처는 실습 02-07에서 정의한다. 기존 평면형 getAppVersion() 등 API의 마이그레이션은 실습 02-08에서 수행한다.
+app의 getVersion() 및 getInfo()는 구현된 계약이며, 기타 업무 메서드명과 인자는 구조를 설명하기 위한 예시이다. 실제 업무 계약은 기능 상세 설계에서 정의한다. 기존 평면형 getAppVersion()의 네임스페이스 변경은 실습 02-07에서 수행하였다. 전체 Main 구조 리팩토링은 실습 02-08에서 진행한다.
 
 ### 7.4. IPC 호출 흐름
 
@@ -428,7 +428,11 @@ src/shared/
 ├── ipc/
 │   ├── channels.ts
 │   ├── api.contract.ts
-│   └── ipc.types.ts
+│   ├── ipc.types.ts
+│   └── contracts/
+│       └── app.api.contract.ts
+├── dtos/
+│   └── app-info.dto.ts
 ├── types/
 ├── constants/
 ├── errors/
@@ -449,6 +453,8 @@ src/shared/
 | ipc/channels.ts | 허용된 IPC 채널명 및 그룹의 단일 정의 위치 |
 | ipc/api.contract.ts | 업무별 계약과 앱 수준 API를 합친 전체 window.api 계약 |
 | ipc/ipc.types.ts | 통신 전반에서 재사용하는 타입 및 필요 시 공통 응답 규격 |
+| ipc/contracts/ | 앱 수준 API 계약 |
+| dtos/ | 앱 수준 요청·응답 DTO |
 | types/ | 업무에 독립적인 프로세스 간 공통 타입 |
 | constants/ | 여러 업무에서 동일한 의미로 쓰는 공통 상수 |
 | errors/ | 공통 오류 코드 및 안전한 오류 응답 타입 |
@@ -508,7 +514,155 @@ flowchart TD
 - 디렉터리는 소문자 또는 kebab-case, 업무별 계약 파일은 asset.api.contract.ts 등 역할을 드러내는 이름을 사용한다.
 - 모든 코드를 Shared에 배치하지 않으며 단일 프로세스의 업무 구현과 화면 전용 타입은 해당 영역에 유지한다.
 
-## 10. 후속 설계 및 반영 계획
+## 10. Path Alias 설정
+
+### 10.1. 목적 및 적용 원칙
+
+복잡한 상대 경로 대신 프로세스별 경로 별칭을 사용하여 코드 가독성과 유지보수성을 높인다. 각 프로세스는 자신의 내부 코드와 Shared 영역을 참조하는 것을 원칙으로 한다.
+
+| Alias | 실제 경로 | Main | Preload | Renderer |
+|---|---|:---:|:---:|:---:|
+| @main | src/main/ | O | X | X |
+| @preload | src/preload/ | X | O | X |
+| @renderer | src/renderer/src/ | X | X | O |
+| @shared | src/shared/ | O | O | O |
+
+위 표는 의도된 사용 및 Vite 별칭 적용 범위이다. Main과 Preload는 동일한 tsconfig.node.json을 사용하기 때문에 TypeScript 설정만으로 두 영역의 별칭 사용을 분리할 수 없다. Alias는 보안 경계가 아니며 상대 경로 import를 차단하지 않는다. 엄격한 의존성 검사는 필요 시 ESLint 등의 별도 규칙으로 검토한다.
+
+### 10.2. TypeScript 설정
+
+최상위 tsconfig.json의 프로젝트 참조는 변경하지 않는다. 기존 Node 및 Web 프로젝트 설정을 유지하면서 paths와 include를 확장한다.
+
+| 설정 파일 | paths 매핑 | include 추가 |
+|---|---|---|
+| tsconfig.node.json | @main/* → ./src/main/*, @preload/* → ./src/preload/*, @shared/* → ./src/shared/* | src/shared/**/* |
+| tsconfig.web.json | @renderer/* → ./src/renderer/src/*, @shared/* → ./src/shared/* | src/shared/**/* |
+
+기존 extends, composite, types, jsx 및 include 항목을 유지한다. 별도의 baseUrl은 추가하지 않는다. 구체적인 설정은 사용자가 제출하고 타입 검사를 통과한 구성과 동일하다.
+
+### 10.3. electron-vite 설정
+
+electron.vite.config.ts의 main, preload, renderer 설정별 resolve.alias에 해당 경로를 등록한다. React 플러그인은 Renderer에서만 사용한다.
+
+```typescript
+import { resolve } from 'path'
+import { defineConfig } from 'electron-vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  main: {
+    resolve: {
+      alias: {
+        '@main': resolve('src/main'),
+        '@shared': resolve('src/shared')
+      }
+    }
+  },
+  preload: {
+    resolve: {
+      alias: {
+        '@preload': resolve('src/preload'),
+        '@shared': resolve('src/shared')
+      }
+    }
+  },
+  renderer: {
+    resolve: {
+      alias: {
+        '@renderer': resolve('src/renderer/src'),
+        '@shared': resolve('src/shared')
+      }
+    },
+    plugins: [react()]
+  }
+})
+```
+
+위 코드는 실습 중 검토하고 수정하도록 안내한 최종 목표 설정이다. TypeScript의 paths는 정적 모듈 해석을 담당하고, Vite의 별칭은 개발 및 빌드 시 모듈 해석에 사용된다. 두 설정의 경로 매핑을 일관되게 유지한다.
+
+### 10.4. 공통 모듈 검증
+
+실습에서는 src/shared/constants/app.constants.ts에 공통 상수 APP_NAME을 정의하고, Main, Preload, Renderer에서 동일한 상수를 @shared 별칭으로 import하여 정상 동작을 확인하였다(사용자 실행 결과 보고 기준).
+
+```typescript
+import { APP_NAME } from '@shared/constants/app.constants'
+```
+
+| 검증 항목 | 검증 결과 |
+|---|---|
+| npm run typecheck (Node 및 Web) | 사용자 정상 완료 보고 |
+| npm run dev | 사용자 정상 실행 보고 |
+| Main에서 APP_NAME 참조 및 터미널 출력 | 사용자 정상 동작 보고 |
+| Preload의 window.api.appName 참조 | 사용자 정상 동작 보고 |
+| Renderer에서 APP_NAME 참조 및 화면 표시 | 사용자 정상 동작 보고 |
+
+검증 결과는 사용자 로컬 환경의 보고를 바탕으로 기록하였다. 최종 수정 소스 전문과 실행 로그는 직접 확인하지 않았다. @main, @preload, @renderer의 실제 신규 import 동작 및 프로덕션 빌드는 이번 공통 모듈 검증 범위가 아니므로 후속 리팩토링 및 빌드 검증에서 확인한다.
+
+## 11. 공통 IPC 채널 및 API 계약
+
+### 11.1. 확정 규칙
+
+- 채널명은 {namespace}:{action} 형식이며 행위는 camelCase로 작성한다.
+- IPC_CHANNELS 객체를 업무별로 그룹화하고 as const를 적용하여 중앙 정의를 유지한다.
+- 객체형 DTO 및 API Contract는 interface를 기본으로 하고 상태 유니온 타입 등은 type을 사용한다.
+- 타입 전용 참조에는 import type을 사용한다.
+- 앱 수준 DTO는 shared/dtos/, 앱 수준 계약은 shared/ipc/contracts/에 위치한다. 업무별 데이터 계약은 기존 shared/modules/{업무}/ 구조를 따른다.
+
+### 11.2. 실습에서 구현한 파일 구조
+
+```text
+src/
+├── main/
+│   └── index.ts
+├── preload/
+│   ├── index.ts
+│   ├── index.d.ts
+│   └── apis/
+│       └── app.api.ts
+├── renderer/
+│   └── src/
+│       └── App.tsx
+└── shared/
+    ├── constants/
+    │   └── app.constants.ts
+    ├── dtos/
+    │   └── app-info.dto.ts
+    └── ipc/
+        ├── channels.ts
+        ├── api.contract.ts
+        └── contracts/
+            └── app.api.contract.ts
+```
+
+### 11.3. 구현된 계약
+
+| 채널 | 공개 API | 반환 타입 |
+|---|---|---|
+| app:getVersion | window.api.app.getVersion() | Promise<string> |
+| app:getInfo | window.api.app.getInfo() | Promise<AppInfoResponse> |
+
+AppInfoResponse는 name과 version 문자열 필드를 가지며, AppAPI는 두 조회 메서드를 정의한다. 최상위 API 인터페이스의 app 속성은 AppAPI 타입이다.
+
+```mermaid
+flowchart LR
+    R["Renderer · Window.api : API"] --> P["Preload · api : API"]
+    P --> AP["appApi : AppAPI"]
+    AP --> M["Main IPC Handler"]
+    AP -.-> S["Shared · IPC_CHANNELS"]
+    M -.-> S
+```
+
+실제 노출 객체는 { app: appApi } 형태로 구성하고, 전역 타입 선언과 구현체가 동일한 API 계약을 사용하도록 한다. 전역 타입 선언 자체는 런타임 객체를 생성하지 않는다. app 네임스페이스 누락 문제는 객체 구조를 수정하여 해결하였다.
+
+### 11.4. 검증 결과 및 제한 사항
+
+사용자 보고 기준으로 기본 IPC 호출 두 개, 존재하지 않는 메서드 접근, 부정확한 반환 타입 사용, DTO에 없는 속성 접근의 타입 오류 확인, 임시 코드 제거 및 최종 타입 검사·앱 실행이 완료되었다.
+
+정적 계약은 런타임 IPC 응답 자체를 검증하지 않으므로 Main 경계의 데이터 검증과 후속 오류 처리 설계가 필요하다. 전체 업무 채널 계약, 런타임 검증 및 프로덕션 빌드는 후속 단계에 해당한다.
+
+상세 채널 명세, DTO 필드, 계약 코드 및 검증 결과는 [IPC 인터페이스 명세서](../05-interface/ipc-specification.md)를 참조한다.
+
+## 12. 후속 설계 및 반영 계획
 
 | 단계 | 내용 | 상태 |
 |---|---|---|
@@ -517,14 +671,14 @@ flowchart TD
 | 02-03 | Preload 상세 구조 | 설계 완료 |
 | 02-04 | Renderer 상세 구조 | 설계 완료 |
 | 02-05 | Shared 상세 구조 | 설계 완료 |
-| 02-06 | Path Alias | 예정 |
-| 02-07 | 공통 타입 및 IPC 채널 설계 | 예정 |
+| 02-06 | Path Alias | 설정 및 @shared 개발 환경 검증 완료 (사용자 보고) |
+| 02-07 | 공통 타입 및 IPC 채널 설계 | 기본 API 계약 구현 및 사용자 검증 완료 |
 | 02-08 | 기존 코드 리팩토링 및 구조 반영 검증 | 예정 |
 | 02-09 | 공통 오류 처리 설계 | 예정 |
 
-본 문서에서 구체화한 상위 디렉터리 및 예시 파일명은 설계 기준으로 제안한 것이다. 확정된 6개 업무 모듈, 모듈 내부 계층별 구조, bootstrap 분리, infrastructure/database 배치 및 Preload의 업무별 네임스페이스·API 파일 분리, Renderer의 기능 중심 구조·Feature 내부 Pages·Hook 직접 호출·공통 UI 분리, Shared의 업무 중심 구조·중앙 IPC 영역·역할별 하위 디렉터리와 구분하여 변경 가능성을 남긴다. 실제 소스코드 생성, 동작 검증 및 Git 커밋은 아직 수행하지 않았다.
+본 문서에서 구체화한 상위 디렉터리 및 예시 파일명은 설계 기준으로 제안한 것이다. 확정된 6개 업무 모듈, 모듈 내부 계층별 구조, bootstrap 분리, infrastructure/database 배치 및 Preload의 업무별 네임스페이스·API 파일 분리, Renderer의 기능 중심 구조·Feature 내부 Pages·Hook 직접 호출·공통 UI 분리, Shared의 업무 중심 구조·중앙 IPC 영역·역할별 하위 디렉터리 및 Path Alias 정책과 구분하여 변경 가능성을 남긴다. Path Alias 설정 및 @shared 검증은 사용자 로컬 환경에서 수행했다고 보고되었다. 기본 IPC 계약 및 타입 검증도 사용자 로컬 환경에서 완료했다고 보고되었다. 전체 구조 리팩토링, 업무별 상세 IPC 계약, 프로덕션 빌드 검증과 이번 문서의 Git 커밋은 아직 확인하지 않았다.
 
-## 11. 변경 이력
+## 13. 변경 이력
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
@@ -532,3 +686,5 @@ flowchart TD
 | v0.2.0 | 2026-12-18 | Preload의 업무별 API 네임스페이스, 파일 구조, 책임 및 보안 경계 추가 |
 | v0.3.0 | 2026-12-18 | Renderer 기능 중심 구조, 화면 배치, 데이터 접근, 공통 UI 및 상태 관리 방향 추가 |
 | v0.4.0 | 2026-12-18 | Shared 업무별 데이터 계약 및 중앙 IPC 통신 영역, 프로세스 간 타입·의존성 원칙 추가 |
+| v0.5.0 | 2026-12-18 | 프로세스별 Path Alias 정책, TypeScript·electron-vite 설정 및 @shared 검증 결과 추가 |
+| v0.6.0 | 2026-12-18 | 기본 IPC 채널·DTO·API 계약 및 타입 연동 설계, 사용자 검증 결과 추가 |
