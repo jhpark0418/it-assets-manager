@@ -3,17 +3,18 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 ID | ARC-002 |
-| 버전 | v0.6.0 |
+| 버전 | v0.7.0 |
 | 작성일 | 2026-12-18 |
-| 상태 | Draft (기본 IPC 통신 계약 및 검증 완료) |
+| 최종 갱신일 | 2026-12-21 |
+| 상태 | Draft (기본 구조 리팩토링 및 프로덕션 번들 검증 완료) |
 | 관련 문서 | [ADR-0001. 프로젝트 아키텍처 선택](adr/0001-architecture-selection.md) |
-| 관련 실습 | Stage 02 / 실습 02-A, 02-B, 03, 04-A, 04-B, 05, 06-A~D, 07-A~F |
+| 관련 실습 | Stage 02 / 실습 02-A, 02-B, 03, 04-A, 04-B, 05, 06-A~D, 07-A~F, 08-A~F |
 
 ## 1. 목적 및 범위
 
-본 문서는 ADR-0001에서 채택한 기능 중심 계층형 아키텍처를 실제 프로젝트의 디렉터리 및 코드 책임으로 구체화한다. 현재 버전은 Main Process의 업무 모듈, 계층 구조, 초기화, 인프라 배치 및 기본 의존성 원칙, Preload의 업무별 API 구조 및 보안 경계, Renderer의 기능 중심 구조와 UI·데이터 접근 책임, Shared의 업무별 데이터 계약과 중앙 통신 규격, TypeScript 및 electron-vite 경로 별칭 설정, 기본 IPC 채널과 API 계약 구현을 정의한다.
+본 문서는 ADR-0001에서 채택한 기능 중심 계층형 아키텍처를 실제 프로젝트의 디렉터리 및 코드 책임으로 구체화한다. 현재 버전은 Main Process의 업무 모듈, 계층 구조, 초기화, 인프라 배치 및 기본 의존성 원칙, Preload의 업무별 API 구조 및 보안 경계, Renderer의 기능 중심 구조와 UI·데이터 접근 책임, Shared의 업무별 데이터 계약과 중앙 통신 규격, TypeScript 및 electron-vite 경로 별칭 설정, 기본 IPC 채널과 API 계약 구현 및 초기 코드 리팩토링 결과를 정의한다.
 
-현재 구현된 IPC 규격과 향후 채널 규칙은 [IPC 인터페이스 명세서](../05-interface/ipc-specification.md)에서 관리한다. 아래 구조는 목표 설계이며 실제 파일 생성 또는 구현 완료를 의미하지 않는다.
+현재 구현된 IPC 규격과 향후 채널 규칙은 [IPC 인터페이스 명세서](../05-interface/ipc-specification.md)에서 관리한다. 앞선 목표 구조는 장기 설계이며, 실제 구현 범위는 12절의 현재 소스 구조와 구분한다.
 
 ## 2. 전체 소스코드 구조
 
@@ -37,7 +38,9 @@ src/main/
 ├── windows/
 │   └── main-window.ts
 ├── ipc/
-│   └── register-handlers.ts
+│   ├── register-handlers.ts
+│   └── handlers/
+│       └── app.handler.ts
 ├── config/
 ├── common/
 ├── infrastructure/
@@ -227,7 +230,7 @@ Preload는 통신 경계이므로 Main과 같은 Handler, Service, Repository �
 | maintenance | 유지보수 이력 | window.api.maintenance.getAll() |
 | software | 설치 현황 및 라이선스 | window.api.software.getLicenses() |
 
-app의 getVersion() 및 getInfo()는 구현된 계약이며, 기타 업무 메서드명과 인자는 구조를 설명하기 위한 예시이다. 실제 업무 계약은 기능 상세 설계에서 정의한다. 기존 평면형 getAppVersion()의 네임스페이스 변경은 실습 02-07에서 수행하였다. 전체 Main 구조 리팩토링은 실습 02-08에서 진행한다.
+app의 getVersion() 및 getInfo()는 구현된 계약이며, 기타 업무 메서드명과 인자는 구조를 설명하기 위한 예시이다. 실제 업무 계약은 기능 상세 설계에서 정의한다. 기존 평면형 getAppVersion()의 네임스페이스 변경은 실습 02-07에서 수행하였다. 초기 Main 구조 리팩토링은 실습 02-08에서 수행하였다.
 
 ### 7.4. IPC 호출 흐름
 
@@ -596,7 +599,7 @@ import { APP_NAME } from '@shared/constants/app.constants'
 | Preload의 window.api.appName 참조 | 사용자 정상 동작 보고 |
 | Renderer에서 APP_NAME 참조 및 화면 표시 | 사용자 정상 동작 보고 |
 
-검증 결과는 사용자 로컬 환경의 보고를 바탕으로 기록하였다. 최종 수정 소스 전문과 실행 로그는 직접 확인하지 않았다. @main, @preload, @renderer의 실제 신규 import 동작 및 프로덕션 빌드는 이번 공통 모듈 검증 범위가 아니므로 후속 리팩토링 및 빌드 검증에서 확인한다.
+검증 결과는 사용자 로컬 환경의 보고를 바탕으로 기록하였다. 최종 수정 소스 전문과 실행 로그는 직접 확인하지 않았다. @main, @preload, @renderer의 실제 신규 import 동작 및 프로덕션 빌드는 이번 공통 모듈 검증 범위가 아니므로 실습 02-08에서 추가 확인하였다(12절 참조).
 
 ## 11. 공통 IPC 채널 및 API 계약
 
@@ -658,11 +661,106 @@ flowchart LR
 
 사용자 보고 기준으로 기본 IPC 호출 두 개, 존재하지 않는 메서드 접근, 부정확한 반환 타입 사용, DTO에 없는 속성 접근의 타입 오류 확인, 임시 코드 제거 및 최종 타입 검사·앱 실행이 완료되었다.
 
-정적 계약은 런타임 IPC 응답 자체를 검증하지 않으므로 Main 경계의 데이터 검증과 후속 오류 처리 설계가 필요하다. 전체 업무 채널 계약, 런타임 검증 및 프로덕션 빌드는 후속 단계에 해당한다.
+정적 계약은 런타임 IPC 응답 자체를 검증하지 않으므로 Main 경계의 데이터 검증과 후속 오류 처리 설계가 필요하다. 전체 업무 채널 계약 및 런타임 데이터 검증은 후속 단계에 해당한다. 프로덕션 번들 검증은 실습 02-08에서 수행하였다.
 
 상세 채널 명세, DTO 필드, 계약 코드 및 검증 결과는 [IPC 인터페이스 명세서](../05-interface/ipc-specification.md)를 참조한다.
 
-## 12. 후속 설계 및 반영 계획
+## 12. 초기 코드 리팩토링 및 구현 검증
+
+### 12.1. 현재 구현된 소스 구조
+
+실습 02-08에서는 설계한 구조 중 기존 기능에 필요한 파일만 분리하였다. 아래는 실습에서 확인한 핵심 파일 기준이며 모든 보조 파일과 자산을 포함하는 전체 파일 목록은 아니다.
+
+```text
+src/
+├── main/
+│   ├── index.ts
+│   ├── bootstrap/
+│   │   └── bootstrap.ts
+│   ├── windows/
+│   │   └── main-window.ts
+│   └── ipc/
+│       ├── register-handlers.ts
+│       └── handlers/
+│           └── app.handler.ts
+├── preload/
+│   ├── index.ts
+│   ├── index.d.ts
+│   └── apis/
+│       └── app.api.ts
+├── renderer/
+│   └── src/
+│       ├── main.tsx
+│       ├── App.tsx
+│       └── hooks/
+│           └── useAppInfo.ts
+└── shared/
+    ├── constants/
+    │   └── app.constants.ts
+    ├── dtos/
+    │   └── app-info.dto.ts
+    └── ipc/
+        ├── channels.ts
+        ├── api.contract.ts
+        └── contracts/
+            └── app.api.contract.ts
+```
+
+핵심 업무 모듈, DB 인프라, 공통 UI 및 라우터 등은 목표 구조로 유지하며 실제 기능 구현 시 추가한다.
+
+### 12.2. Main Process 책임 분리
+
+| 파일 | 구현 책임 |
+|---|---|
+| main/index.ts | app.whenReady(), activate, window-all-closed 및 초기화 호출 |
+| main/bootstrap/bootstrap.ts | App User Model ID 설정, IPC 중앙 등록, browser-window-created 이벤트 등록, 최초 윈도우 생성 |
+| main/windows/main-window.ts | BrowserWindow 설정, 화면 표시, 외부 링크 처리, 개발·프로덕션 화면 로딩 |
+| main/ipc/register-handlers.ts | 개별 Handler 등록 함수 중앙 연결 |
+| main/ipc/handlers/app.handler.ts | app:getVersion 및 app:getInfo Handler 등록과 응답 반환 |
+
+```mermaid
+flowchart TD
+    I["index.ts · 생명주기"] --> B["bootstrap()"]
+    B --> R["registerIpcHandlers()"]
+    R --> A["registerAppHandlers()"]
+    B --> W["윈도우 이벤트 등록 및 createWindow()"]
+    I -->|"activate · 필요 시"| C["createWindow()"]
+```
+
+최초 실행 시 bootstrap을 한 번 수행하고, 윈도우 재생성 시 createWindow만 호출하여 IPC 등록을 반복하지 않는다. 기존 초기화 순서는 유지하며, 데이터베이스 및 마이그레이션 초기화는 이후 단계에서 추가한다. 일부 초기 생명주기 로그는 사용자가 제출한 리팩토링 코드에서 제거되었다. 로그 전략은 후속 공통 기능 설계에서 정리한다.
+
+기존 BrowserWindow 설정 및 외부 링크 처리는 이번 리팩토링에서 유지하였다. sandbox 설정, 외부 URL 검증, 기타 보안 강화는 별도 검토 사항이다.
+
+### 12.3. Renderer 및 IPC 호출 흐름
+
+```mermaid
+flowchart LR
+    A["App.tsx<br/>UI 표시"] --> H["useAppInfo.ts<br/>조회 및 상태"]
+    H --> P["window.api.app.getInfo()"]
+    P --> PA["Preload · appApi"]
+    PA -->|"app:getInfo"| M["Main · app.handler.ts"]
+    M -.->|"AppInfoResponse"| PA
+    PA -.-> H
+    H -.-> A
+```
+
+useAppInfo는 AppInfoResponse 또는 null 상태를 관리하고 최초 렌더링 시 앱 정보 조회를 호출한다. App.tsx는 조회 로직에서 분리되어 표시를 담당하며 초기 null에 대한 기본값을 적용한다. 앱 이름에는 APP_NAME을 사용하고 버전 조회 전에는 실제 버전으로 오인할 고정값 대신 로딩 문구 등을 표시하도록 안내하였다. 세부 최종 UI 코드 및 문구는 사용자의 정상 동작 보고를 기준으로 한다. 비동기 요청 실패 및 컴포넌트 해제 이후 응답 처리 표준은 후속 설계에서 보완한다.
+
+### 12.4. 검증 결과
+
+| 검증 항목 | 검증 방식 | 결과 |
+|---|---|---|
+| Main 초기화 및 기존 IPC | npm run dev, 공개 API 호출 | 정상 (사용자 보고) |
+| Renderer 이름·버전 표시 | 개발 및 빌드 결과 화면 | 정상 (사용자 보고) |
+| 프로세스별 Alias | @main, @preload, @renderer, @shared 실제 import | 정상 (사용자 보고) |
+| 정적 타입 검사 | npm run typecheck | 완료 (사용자 보고) |
+| 코드 규칙 검사 | npm run lint | 완료 (사용자 보고) |
+| 프로덕션 번들 | npx electron-vite build | 완료 (사용자 보고) |
+| 빌드 결과 미리보기 | npm run start | 정상 (사용자 보고) |
+
+기존 기능을 유지하면서 책임 분리를 완료하였다. 위 검증은 사용자 로컬 환경의 완료 보고를 근거로 기록하며, 최종 소스 전문이나 실행 로그 및 출력 파일을 별도로 확인한 것은 아니다. Windows 설치 파일 생성·설치·배포 검증은 이번 범위에 포함되지 않는다.
+
+## 13. 후속 설계 및 반영 계획
 
 | 단계 | 내용 | 상태 |
 |---|---|---|
@@ -673,12 +771,12 @@ flowchart LR
 | 02-05 | Shared 상세 구조 | 설계 완료 |
 | 02-06 | Path Alias | 설정 및 @shared 개발 환경 검증 완료 (사용자 보고) |
 | 02-07 | 공통 타입 및 IPC 채널 설계 | 기본 API 계약 구현 및 사용자 검증 완료 |
-| 02-08 | 기존 코드 리팩토링 및 구조 반영 검증 | 예정 |
+| 02-08 | 기존 코드 리팩토링 및 구조 반영 검증 | 완료 (사용자 보고) |
 | 02-09 | 공통 오류 처리 설계 | 예정 |
 
-본 문서에서 구체화한 상위 디렉터리 및 예시 파일명은 설계 기준으로 제안한 것이다. 확정된 6개 업무 모듈, 모듈 내부 계층별 구조, bootstrap 분리, infrastructure/database 배치 및 Preload의 업무별 네임스페이스·API 파일 분리, Renderer의 기능 중심 구조·Feature 내부 Pages·Hook 직접 호출·공통 UI 분리, Shared의 업무 중심 구조·중앙 IPC 영역·역할별 하위 디렉터리 및 Path Alias 정책과 구분하여 변경 가능성을 남긴다. Path Alias 설정 및 @shared 검증은 사용자 로컬 환경에서 수행했다고 보고되었다. 기본 IPC 계약 및 타입 검증도 사용자 로컬 환경에서 완료했다고 보고되었다. 전체 구조 리팩토링, 업무별 상세 IPC 계약, 프로덕션 빌드 검증과 이번 문서의 Git 커밋은 아직 확인하지 않았다.
+본 문서에서 구체화한 상위 디렉터리 및 예시 파일명은 설계 기준으로 제안한 것이다. 확정된 6개 업무 모듈, 모듈 내부 계층별 구조, bootstrap 분리, infrastructure/database 배치 및 Preload의 업무별 네임스페이스·API 파일 분리, Renderer의 기능 중심 구조·Feature 내부 Pages·Hook 직접 호출·공통 UI 분리, Shared의 업무 중심 구조·중앙 IPC 영역·역할별 하위 디렉터리 및 Path Alias 정책과 구분하여 변경 가능성을 남긴다. Path Alias 설정 및 @shared 검증은 사용자 로컬 환경에서 수행했다고 보고되었다. 기본 IPC 계약 및 타입 검증도 사용자 로컬 환경에서 완료했다고 보고되었다. 초기 구조 리팩토링 및 프로덕션 번들·미리보기 검증은 사용자 로컬 환경에서 완료했다고 보고되었다. 업무별 상세 IPC 계약, 공통 오류 처리, Windows 설치 파일 검증 및 이번 문서의 Git 커밋은 아직 확인하지 않았다.
 
-## 13. 변경 이력
+## 14. 변경 이력
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
@@ -688,3 +786,4 @@ flowchart LR
 | v0.4.0 | 2026-12-18 | Shared 업무별 데이터 계약 및 중앙 IPC 통신 영역, 프로세스 간 타입·의존성 원칙 추가 |
 | v0.5.0 | 2026-12-18 | 프로세스별 Path Alias 정책, TypeScript·electron-vite 설정 및 @shared 검증 결과 추가 |
 | v0.6.0 | 2026-12-18 | 기본 IPC 채널·DTO·API 계약 및 타입 연동 설계, 사용자 검증 결과 추가 |
+| v0.7.0 | 2026-12-21 | 초기 코드 리팩토링 실구조, 책임 분리 및 Alias·정적 검사·프로덕션 번들 검증 결과 추가 |

@@ -1,5 +1,5 @@
 import { contextBridge } from 'electron'
-import { appApi } from './apis/app.api'
+import { appApi } from '@preload/apis/app.api'
 import { API } from '@shared/ipc/api.contract'
 
 // Custom APIs for renderer

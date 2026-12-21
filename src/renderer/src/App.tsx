@@ -1,19 +1,14 @@
+import { useAppInfo } from '@renderer/hooks/useAppInfo'
 import { APP_NAME } from '@shared/constants/app.constants'
-import { useEffect, useState } from 'react'
 
 function App(): React.JSX.Element {
-  const appName = APP_NAME
-  const [version, setVersion] = useState<string>('')
-
-  useEffect(() => {
-    window.api.app.getVersion().then((result) => setVersion(result))
-  }, [])
+  const appInfo = useAppInfo()
 
   return (
     <>
-      <h1>{appName}</h1>
+      <h1>{appInfo?.name ?? APP_NAME}</h1>
       <p>사내 IT 자산 관리 시스템</p>
-      <p>version: {version}</p>
+      <p>version: {appInfo?.version ?? 'Loading...'}</p>
     </>
   )
 }

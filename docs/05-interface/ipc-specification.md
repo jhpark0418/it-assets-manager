@@ -3,10 +3,11 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 ID | IFC-001 |
-| 버전 | v0.1.0 |
+| 버전 | v0.2.0 |
 | 작성일 | 2026-12-18 |
+| 최종 갱신일 | 2026-12-21 |
 | 상태 | Draft (기본 앱 조회 API 구현 및 검증 완료) |
-| 관련 실습 | Stage 02 / 실습 07-A~F |
+| 관련 실습 | Stage 02 / 실습 07-A~F, 08-A~F |
 | 관련 문서 | [프로젝트 구조 설계서](../03-architecture/project-structure.md), [ADR-0001](../03-architecture/adr/0001-architecture-selection.md) |
 
 ## 1. 목적 및 범위
@@ -28,7 +29,7 @@ sequenceDiagram
     P-->>R: Promise resolves to AppInfoResponse
 ```
 
-Renderer는 공개된 window.api 객체를 사용하며, Preload는 미리 정의한 채널을 통해 요청을 전달한다. Main은 요청 처리, 최종 업무 검증 및 데이터 접근을 책임진다.
+Renderer의 useAppInfo Hook은 화면에서 사용하는 공개 window.api 객체를 호출하며, Preload는 미리 정의한 채널을 통해 요청을 전달한다. Main은 요청 처리, 최종 업무 검증 및 데이터 접근을 책임진다.
 
 ## 3. 명명 및 정의 규칙
 
@@ -57,13 +58,17 @@ IPC 채널값은 Shared의 중앙 상수 객체 한 곳에서 정의한다. Main
 | src/shared/ipc/channels.ts | 중앙 채널 정의 |
 | src/shared/ipc/contracts/app.api.contract.ts | AppAPI 계약 |
 | src/shared/ipc/api.contract.ts | 전체 API 계약 집계 |
-| src/main/index.ts | 현재 앱 조회 Handler 등록 (실습 단계) |
+| src/main/index.ts | Electron 생명주기 및 bootstrap 호출 |
+| src/main/bootstrap/bootstrap.ts | 초기화 및 IPC 중앙 등록 호출 |
+| src/main/ipc/register-handlers.ts | 전체 IPC Handler 등록 통합 |
+| src/main/ipc/handlers/app.handler.ts | 앱 버전 및 앱 정보 Handler 등록 |
 | src/preload/apis/app.api.ts | 앱 조회 IPC 호출 구현 |
 | src/preload/index.ts | API 객체 통합 및 contextBridge 노출 |
 | src/preload/index.d.ts | Window.api 전역 타입 |
-| src/renderer/src/App.tsx | 공개 API 호출 및 UI 표시 |
+| src/renderer/src/hooks/useAppInfo.ts | getInfo 호출 및 React 상태 관리 |
+| src/renderer/src/App.tsx | Hook 반환값에 따른 UI 표시 |
 
-Main의 Handler 등록 위치는 현재 실습 기준이며 후속 리팩토링에서 구조에 맞게 조정한다. 앱 수준 DTO는 shared/dtos/에, 앱 수준 계약은 shared/ipc/contracts/에 배치한다. 업무 전용 DTO 및 계약은 shared/modules/{업무}/ 하위에 배치한다.
+실습 02-08에서 Main의 Handler를 분리하고 중앙 등록 함수와 bootstrap을 연결하였다. 두 채널의 공개 API, 채널명, 요청·응답 계약에는 변경이 없다. 앱 수준 DTO는 shared/dtos/에, 앱 수준 계약은 shared/ipc/contracts/에 배치한다. 업무 전용 DTO 및 계약은 shared/modules/{업무}/ 하위에 배치한다.
 
 ## 5. 구현된 IPC 채널 목록
 
@@ -195,7 +200,18 @@ declare global {
 - Renderer에는 허용된 업무 API만 공개하며 ipcRenderer 자체, 임의 채널 호출 기능 및 Electron 이벤트 객체를 직접 노출하지 않는다.
 - 오류 처리, 공통 응답 형식 및 오류 코드 규칙은 실습 02-09에서 확정한다. 현재 두 조회 API는 직접 값을 반환한다.
 
-## 8. 검증 결과
+## 8. 리팩토링 적용 및 검증 결과
+
+### 8.1. 등록 및 호출 흐름
+
+- 앱 준비 완료 후 index.ts가 bootstrap을 호출한다.
+- bootstrap은 registerIpcHandlers를 통해 registerAppHandlers를 한 번 호출한다.
+- app.handler.ts가 두 앱 조회 채널을 등록한다.
+- 윈도우 재생성 시 Handler를 반복 등록하지 않는다.
+- App.tsx는 useAppInfo에서 제공하는 데이터를 표시한다. Hook은 공개 API의 getInfo를 호출하고 DTO 타입과 null 초기 상태를 관리한다.
+- 응답 형식과 채널명은 기존 계약 그대로 유지한다.
+
+### 8.2. 검증 결과
 
 | 검증 항목 | 기대 결과 | 결과 |
 |---|---|---|
@@ -207,8 +223,13 @@ declare global {
 | 임시 테스트 코드 제거 | 정상 코드 복원 | 완료 (사용자 보고) |
 | npm run typecheck | 정상 종료 | 완료 (사용자 보고) |
 | npm run dev | 앱 정상 실행 | 완료 (사용자 보고) |
+| 중앙 등록 및 Bootstrap 분리 후 앱 조회 | 기존 계약 유지 | 정상 (사용자 보고) |
+| useAppInfo 조회 및 앱 정보 표시 | 화면 정상 표시 | 정상 (사용자 보고) |
+| npm run lint | 오류 없음 | 완료 (사용자 보고) |
+| npx electron-vite build | 프로덕션 번들 생성 | 완료 (사용자 보고) |
+| npm run start | 빌드 결과 실행 및 앱 정보 표시 | 정상 (사용자 보고) |
 
-위 결과는 사용자 로컬 실행 환경에서 검증을 완료했다는 보고를 기준으로 기록했다. 최종 수정 파일 전문, 개별 오류 로그 및 실제 프로덕션 빌드는 직접 확인하지 않았다.
+위 결과는 사용자 로컬 실행 환경에서 검증을 완료했다는 보고를 기준으로 기록했다. 최종 수정 파일 전문, 개별 로그 및 실제 출력 파일은 직접 확인하지 않았다. Windows 설치 파일과 실제 배포 환경 검증은 별도 범위이다.
 
 ## 9. 후속 설계
 
@@ -217,10 +238,11 @@ declare global {
 - 런타임 검증 및 채널·타입 매핑 추가 전략
 - 공통 오류 코드, 오류 전달 및 UI 처리 규격
 - 이벤트 기반 IPC가 필요한 경우 구독·해제 계약
-- 테스트 및 운영 빌드에서의 IPC 검증
+- 업무 API 테스트 및 Windows 설치·배포 환경에서의 IPC 검증
 
 ## 10. 변경 이력
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
 | v0.1.0 | 2026-12-18 | IPC 명명 규칙 및 앱 조회 API 두 개, DTO·계약·검증 결과 기록 |
+| v0.2.0 | 2026-12-21 | Main 중앙 등록·Bootstrap 및 Renderer Hook 적용, 변경 없는 IPC 계약과 리팩토링·빌드 검증 결과 기록 |
