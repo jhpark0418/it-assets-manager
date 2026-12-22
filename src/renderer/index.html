@@ -1,12 +1,22 @@
 <!doctype html>
-<html>
+<html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <title>It Assets Manager</title>
+    <title>IT Assets Manager</title>
     <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+      content="
+        default-src 'self';
+        script-src 'self';
+        style-src 'self' 'unsafe-inline';
+        object-src 'none';
+        frame-src 'none';
+        base-uri 'none';
+        form-action 'none';
+        font-src 'self';
+        img-src 'self' data:
+      "
     />
   </head>
 

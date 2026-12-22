@@ -3,16 +3,16 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 ID | ARC-002 |
-| 버전 | v0.7.0 |
+| 버전 | v1.0.0 |
 | 작성일 | 2026-12-18 |
-| 최종 갱신일 | 2026-12-21 |
-| 상태 | Draft (기본 구조 리팩토링 및 프로덕션 번들 검증 완료) |
-| 관련 문서 | [ADR-0001. 프로젝트 아키텍처 선택](adr/0001-architecture-selection.md) |
-| 관련 실습 | Stage 02 / 실습 02-A, 02-B, 03, 04-A, 04-B, 05, 06-A~D, 07-A~F, 08-A~F |
+| 최종 갱신일 | 2026-12-22 |
+| 상태 | Stage 02 설계 기준선 (사용자 검증 완료, Git 반영 대기) |
+| 관련 문서 | [ADR-0001. 프로젝트 아키텍처 선택](adr/0001-architecture-selection.md), [ADR-0002. 공통 응답 및 예외 처리](adr/0002-error-handling-strategy.md), [ADR-0003](adr/0003-electron-security-strategy.md), [시스템 아키텍처 설계서](architecture.md) |
+| 관련 실습 | Stage 02 / 실습 02-A, 02-B, 03, 04-A, 04-B, 05, 06-A~D, 07-A~F, 08-A~F, 09, 10 |
 
 ## 1. 목적 및 범위
 
-본 문서는 ADR-0001에서 채택한 기능 중심 계층형 아키텍처를 실제 프로젝트의 디렉터리 및 코드 책임으로 구체화한다. 현재 버전은 Main Process의 업무 모듈, 계층 구조, 초기화, 인프라 배치 및 기본 의존성 원칙, Preload의 업무별 API 구조 및 보안 경계, Renderer의 기능 중심 구조와 UI·데이터 접근 책임, Shared의 업무별 데이터 계약과 중앙 통신 규격, TypeScript 및 electron-vite 경로 별칭 설정, 기본 IPC 채널과 API 계약 구현 및 초기 코드 리팩토링 결과를 정의한다.
+본 문서는 ADR-0001에서 채택한 기능 중심 계층형 아키텍처를 실제 프로젝트의 디렉터리 및 코드 책임으로 구체화한다. 현재 버전은 Main Process의 업무 모듈, 계층 구조, 초기화, 인프라 배치 및 기본 의존성 원칙, Preload의 업무별 API 구조 및 보안 경계, Renderer의 기능 중심 구조와 UI·데이터 접근 책임, Shared의 업무별 데이터 계약과 중앙 통신 규격, TypeScript 및 electron-vite 경로 별칭 설정, 기본 IPC 채널과 API 계약 구현 및 초기 코드 리팩토링 결과 및 공통 응답·예외 처리 구조를 정의한다.
 
 현재 구현된 IPC 규격과 향후 채널 규칙은 [IPC 인터페이스 명세서](../05-interface/ipc-specification.md)에서 관리한다. 앞선 목표 구조는 장기 설계이며, 실제 구현 범위는 12절의 현재 소스 구조와 구분한다.
 
@@ -39,10 +39,19 @@ src/main/
 │   └── main-window.ts
 ├── ipc/
 │   ├── register-handlers.ts
-│   └── handlers/
-│       └── app.handler.ts
+│   ├── handlers/
+│   │   └── app.handler.ts
+│   └── wrappers/
+│       └── ipc-handler.wrapper.ts
 ├── config/
+│   └── security.config.ts
 ├── common/
+│   ├── errors/
+│   │   ├── app.error.ts
+│   │   └── error-handler.ts
+│   └── security/
+│       ├── external-url.validator.ts
+│       └── ipc-sender.validator.ts
 ├── infrastructure/
 │   └── database/
 │       ├── connection.ts
@@ -256,7 +265,7 @@ Preload는 지정된 채널로 요청을 전달하고 응답을 Renderer에 반�
 7. 프로세스 간 공유 계약은 Shared에 배치하는 방향으로 설계하고, Shared의 디렉터리 구조는 실습 02-05에서 정하고, 구체적인 타입 선언 및 IPC 호출 규격은 실습 02-07에서 확정한다.
 8. 실제 구현 시 기존 템플릿이 별도로 노출하는 범용 Electron API와 중복 또는 불필요한 기능이 없는지 검토한다.
 
-API 노출 제한은 보안 경계를 구성하는 일부일 뿐 Main의 런타임 검증을 대체하지 않는다. Electron의 보다 상세한 보안 설정은 실제 리팩토링 단계에서 확인한다.
+API 노출 제한은 보안 경계를 구성하는 일부일 뿐 Main의 런타임 검증을 대체하지 않는다. 실습 02-10에서 Context Isolation Guard Clause, 우회 노출 제거, Sandbox 및 Sender 검증 등을 적용하였다. 상세 내용은 ADR-0003을 참조한다.
 
 ## 8. Renderer 구조 설계
 
@@ -432,6 +441,7 @@ src/shared/
 │   ├── channels.ts
 │   ├── api.contract.ts
 │   ├── ipc.types.ts
+│   ├── ipc-result.ts
 │   └── contracts/
 │       └── app.api.contract.ts
 ├── dtos/
@@ -439,6 +449,8 @@ src/shared/
 ├── types/
 ├── constants/
 ├── errors/
+│   ├── error-codes.ts
+│   └── error.types.ts
 ├── schemas/
 └── utils/
 ```
@@ -455,7 +467,8 @@ src/shared/
 | modules/{업무}/contracts/ | 업무별 공개 API의 메서드 및 입력·출력 타입 선언 |
 | ipc/channels.ts | 허용된 IPC 채널명 및 그룹의 단일 정의 위치 |
 | ipc/api.contract.ts | 업무별 계약과 앱 수준 API를 합친 전체 window.api 계약 |
-| ipc/ipc.types.ts | 통신 전반에서 재사용하는 타입 및 필요 시 공통 응답 규격 |
+| ipc/ipc.types.ts | ApiResult<T> 등 공통 응답 규격 |
+| ipc/ipc-result.ts | success 및 failure 응답 생성 헬퍼 |
 | ipc/contracts/ | 앱 수준 API 계약 |
 | dtos/ | 앱 수준 요청·응답 DTO |
 | types/ | 업무에 독립적인 프로세스 간 공통 타입 |
@@ -497,7 +510,7 @@ flowchart TD
 | AssetFormState | Renderer의 assets/types/ | 화면 전용 입력 상태 |
 | AssetTableColumn | Renderer 내부 | 화면 표시 전용 타입 |
 
-타입 정의를 공유한다고 해서 자동으로 값의 런타임 검증이 이루어지지는 않는다. Main의 IPC 경계에서는 요청을 별도로 검증하며, 업무 규칙과 데이터 무결성을 최종 판단한다. DTO는 프로세스 간 전송 가능한 데이터 형태를 우선하고 SQL 결과, DB 객체, 시스템 핸들, Electron 이벤트 객체 또는 UI 상태를 직접 노출하지 않는다. 구체적인 필드와 응답·오류 형식은 후속 실습에서 확정한다.
+타입 정의를 공유한다고 해서 자동으로 값의 런타임 검증이 이루어지지는 않는다. Main의 IPC 경계에서는 요청을 별도로 검증하며, 업무 규칙과 데이터 무결성을 최종 판단한다. DTO는 프로세스 간 전송 가능한 데이터 형태를 우선하고 SQL 결과, DB 객체, 시스템 핸들, Electron 이벤트 객체 또는 UI 상태를 직접 노출하지 않는다. 업무별 상세 필드는 후속 설계에서 확정하며 공통 응답·오류 형식은 실습 02-09에서 확정하였다.
 
 ### 9.6. IPC 중앙 관리 및 보안 원칙
 
@@ -611,7 +624,7 @@ import { APP_NAME } from '@shared/constants/app.constants'
 - 타입 전용 참조에는 import type을 사용한다.
 - 앱 수준 DTO는 shared/dtos/, 앱 수준 계약은 shared/ipc/contracts/에 위치한다. 업무별 데이터 계약은 기존 shared/modules/{업무}/ 구조를 따른다.
 
-### 11.2. 실습에서 구현한 파일 구조
+### 11.2. 실습 02-07 당시 파일 구조
 
 ```text
 src/
@@ -641,8 +654,8 @@ src/
 
 | 채널 | 공개 API | 반환 타입 |
 |---|---|---|
-| app:getVersion | window.api.app.getVersion() | Promise<string> |
-| app:getInfo | window.api.app.getInfo() | Promise<AppInfoResponse> |
+| app:getVersion | window.api.app.getVersion() | Promise<ApiResult<string>> |
+| app:getInfo | window.api.app.getInfo() | Promise<ApiResult<AppInfoResponse>> |
 
 AppInfoResponse는 name과 version 문자열 필드를 가지며, AppAPI는 두 조회 메서드를 정의한다. 최상위 API 인터페이스의 app 속성은 AppAPI 타입이다.
 
@@ -661,7 +674,7 @@ flowchart LR
 
 사용자 보고 기준으로 기본 IPC 호출 두 개, 존재하지 않는 메서드 접근, 부정확한 반환 타입 사용, DTO에 없는 속성 접근의 타입 오류 확인, 임시 코드 제거 및 최종 타입 검사·앱 실행이 완료되었다.
 
-정적 계약은 런타임 IPC 응답 자체를 검증하지 않으므로 Main 경계의 데이터 검증과 후속 오류 처리 설계가 필요하다. 전체 업무 채널 계약 및 런타임 데이터 검증은 후속 단계에 해당한다. 프로덕션 번들 검증은 실습 02-08에서 수행하였다.
+정적 계약은 런타임 IPC 응답 자체를 검증하지 않으므로 Main 경계의 데이터 검증이 필요하다. 공통 오류 처리 전략은 실습 02-09에서 구현하였다. 전체 업무 채널 계약 및 런타임 데이터 검증은 후속 단계에 해당한다. 프로덕션 번들 검증은 실습 02-08에서 수행하였다.
 
 상세 채널 명세, DTO 필드, 계약 코드 및 검증 결과는 [IPC 인터페이스 명세서](../05-interface/ipc-specification.md)를 참조한다.
 
@@ -669,7 +682,7 @@ flowchart LR
 
 ### 12.1. 현재 구현된 소스 구조
 
-실습 02-08에서는 설계한 구조 중 기존 기능에 필요한 파일만 분리하였다. 아래는 실습에서 확인한 핵심 파일 기준이며 모든 보조 파일과 자산을 포함하는 전체 파일 목록은 아니다.
+실습 02-08~10에서는 설계한 구조 중 기존 기능, 공통 오류 처리 및 보안에 필요한 파일만 구현하였다. 아래는 실습에서 확인한 핵심 파일 기준이며 모든 보조 파일과 자산을 포함하는 전체 파일 목록은 아니다.
 
 ```text
 src/
@@ -679,18 +692,31 @@ src/
 │   │   └── bootstrap.ts
 │   ├── windows/
 │   │   └── main-window.ts
+│   ├── config/
+│   │   └── security.config.ts
+│   ├── common/
+│   │   ├── errors/
+│   │   │   ├── app.error.ts
+│   │   │   └── error-handler.ts
+│   │   └── security/
+│   │       ├── external-url.validator.ts
+│   │       └── ipc-sender.validator.ts
 │   └── ipc/
 │       ├── register-handlers.ts
-│       └── handlers/
-│           └── app.handler.ts
+│       ├── handlers/
+│       │   └── app.handler.ts
+│       └── wrappers/
+│           └── ipc-handler.wrapper.ts
 ├── preload/
 │   ├── index.ts
 │   ├── index.d.ts
 │   └── apis/
 │       └── app.api.ts
 ├── renderer/
+│   ├── index.html
 │   └── src/
 │       ├── main.tsx
+│       ├── env.d.ts
 │       ├── App.tsx
 │       └── hooks/
 │           └── useAppInfo.ts
@@ -699,9 +725,14 @@ src/
     │   └── app.constants.ts
     ├── dtos/
     │   └── app-info.dto.ts
+    ├── errors/
+    │   ├── error-codes.ts
+    │   └── error.types.ts
     └── ipc/
         ├── channels.ts
         ├── api.contract.ts
+        ├── ipc.types.ts
+        ├── ipc-result.ts
         └── contracts/
             └── app.api.contract.ts
 ```
@@ -716,7 +747,12 @@ src/
 | main/bootstrap/bootstrap.ts | App User Model ID 설정, IPC 중앙 등록, browser-window-created 이벤트 등록, 최초 윈도우 생성 |
 | main/windows/main-window.ts | BrowserWindow 설정, 화면 표시, 외부 링크 처리, 개발·프로덕션 화면 로딩 |
 | main/ipc/register-handlers.ts | 개별 Handler 등록 함수 중앙 연결 |
-| main/ipc/handlers/app.handler.ts | app:getVersion 및 app:getInfo Handler 등록과 응답 반환 |
+| main/ipc/handlers/app.handler.ts | app:getVersion 및 app:getInfo 등록, wrapper 적용 |
+| main/ipc/wrappers/ipc-handler.wrapper.ts | 발신자 검증 및 처리 결과·예외를 ApiResult로 통합 |
+| main/config/security.config.ts | HTTPS Origin 허용 목록 |
+| main/common/security/external-url.validator.ts | 외부 URL 허용 여부 검증 |
+| main/common/security/ipc-sender.validator.ts | 신뢰 대상 등록, URL·Frame·Origin 검증 |
+| main/common/errors/ | AppError 및 handleError 구현 |
 
 ```mermaid
 flowchart TD
@@ -729,7 +765,7 @@ flowchart TD
 
 최초 실행 시 bootstrap을 한 번 수행하고, 윈도우 재생성 시 createWindow만 호출하여 IPC 등록을 반복하지 않는다. 기존 초기화 순서는 유지하며, 데이터베이스 및 마이그레이션 초기화는 이후 단계에서 추가한다. 일부 초기 생명주기 로그는 사용자가 제출한 리팩토링 코드에서 제거되었다. 로그 전략은 후속 공통 기능 설계에서 정리한다.
 
-기존 BrowserWindow 설정 및 외부 링크 처리는 이번 리팩토링에서 유지하였다. sandbox 설정, 외부 URL 검증, 기타 보안 강화는 별도 검토 사항이다.
+실습 02-10에서 BrowserWindow sandbox 활성화, contextIsolation·nodeIntegration·webSecurity 명시, 외부 URL Allowlist, 페이지 이동 제한 및 화면 로딩 전 신뢰 대상 등록을 적용하였다. 구체적 정책은 [ADR-0003](adr/0003-electron-security-strategy.md)에 기록한다.
 
 ### 12.3. Renderer 및 IPC 호출 흐름
 
@@ -739,12 +775,16 @@ flowchart LR
     H --> P["window.api.app.getInfo()"]
     P --> PA["Preload · appApi"]
     PA -->|"app:getInfo"| M["Main · app.handler.ts"]
-    M -.->|"AppInfoResponse"| PA
+    M -.->|"ApiResult<AppInfoResponse>"| PA
     PA -.-> H
     H -.-> A
 ```
 
-useAppInfo는 AppInfoResponse 또는 null 상태를 관리하고 최초 렌더링 시 앱 정보 조회를 호출한다. App.tsx는 조회 로직에서 분리되어 표시를 담당하며 초기 null에 대한 기본값을 적용한다. 앱 이름에는 APP_NAME을 사용하고 버전 조회 전에는 실제 버전으로 오인할 고정값 대신 로딩 문구 등을 표시하도록 안내하였다. 세부 최종 UI 코드 및 문구는 사용자의 정상 동작 보고를 기준으로 한다. 비동기 요청 실패 및 컴포넌트 해제 이후 응답 처리 표준은 후속 설계에서 보완한다.
+useAppInfo는 data (AppInfoResponse 또는 null), isLoading (boolean), error (string 또는 null)를 반환한다. 최초 조회에서 성공이면 data를 설정하고, 실패 객체이면 error.message를 저장한다. IPC reject는 catch에서 통신 오류 메시지로 처리하고 finally에서 로딩 상태를 해제한다. App.tsx는 로딩·오류·정상 상태에 따라 표시한다. 컴포넌트 해제 후 응답 처리 및 재시도 정책은 후속 설계에서 보완한다.
+
+### 12.3.1. 공통 응답 및 예외 처리
+
+ADR-0002에서 Main 내부 예외 + IPC 경계 Result 변환(C안)을 채택하였다. Handler의 업무 콜백은 데이터 반환 또는 AppError/기타 예외를 발생시킨다. withIpcHandler는 성공 시 success(), 예외 시 handleError()를 호출한다. 예상하지 못한 예외는 Main에서 기록하고 일반화한 메시지를 전달한다. Preload는 결과를 그대로 반환하고 Renderer는 success 분기와 Promise reject 처리를 분리한다. 현재 wrapper는 IpcMainInvokeEvent를 받아 발신자를 검증하고 거부 시 FORBIDDEN 실패 객체를 직접 반환한다. 검증 성공 후 인자 없는 업무 콜백을 실행한다. 업무 요청 인자·런타임 검증 및 트랜잭션 설계는 후속 범위이다.
 
 ### 12.4. 검증 결과
 
@@ -772,9 +812,10 @@ useAppInfo는 AppInfoResponse 또는 null 상태를 관리하고 최초 렌더�
 | 02-06 | Path Alias | 설정 및 @shared 개발 환경 검증 완료 (사용자 보고) |
 | 02-07 | 공통 타입 및 IPC 채널 설계 | 기본 API 계약 구현 및 사용자 검증 완료 |
 | 02-08 | 기존 코드 리팩토링 및 구조 반영 검증 | 완료 (사용자 보고) |
-| 02-09 | 공통 오류 처리 설계 | 예정 |
+| 02-09 | 공통 오류 처리 설계 | 구현·사용자 검증 완료 |
+| 02-10 | 최종 아키텍처 검토, 보안 정책 구현 | 코드 검토·사용자 검증 완료, Git 반영 대기 |
 
-본 문서에서 구체화한 상위 디렉터리 및 예시 파일명은 설계 기준으로 제안한 것이다. 확정된 6개 업무 모듈, 모듈 내부 계층별 구조, bootstrap 분리, infrastructure/database 배치 및 Preload의 업무별 네임스페이스·API 파일 분리, Renderer의 기능 중심 구조·Feature 내부 Pages·Hook 직접 호출·공통 UI 분리, Shared의 업무 중심 구조·중앙 IPC 영역·역할별 하위 디렉터리 및 Path Alias 정책과 구분하여 변경 가능성을 남긴다. Path Alias 설정 및 @shared 검증은 사용자 로컬 환경에서 수행했다고 보고되었다. 기본 IPC 계약 및 타입 검증도 사용자 로컬 환경에서 완료했다고 보고되었다. 초기 구조 리팩토링 및 프로덕션 번들·미리보기 검증은 사용자 로컬 환경에서 완료했다고 보고되었다. 업무별 상세 IPC 계약, 공통 오류 처리, Windows 설치 파일 검증 및 이번 문서의 Git 커밋은 아직 확인하지 않았다.
+본 문서에서 구체화한 상위 디렉터리 및 예시 파일명은 설계 기준으로 제안한 것이다. 확정된 6개 업무 모듈, 모듈 내부 계층별 구조, bootstrap 분리, infrastructure/database 배치 및 Preload의 업무별 네임스페이스·API 파일 분리, Renderer의 기능 중심 구조·Feature 내부 Pages·Hook 직접 호출·공통 UI 분리, Shared의 업무 중심 구조·중앙 IPC 영역·역할별 하위 디렉터리 및 Path Alias 정책과 구분하여 변경 가능성을 남긴다. Path Alias 설정 및 @shared 검증은 사용자 로컬 환경에서 수행했다고 보고되었다. 기본 IPC 계약 및 타입 검증도 사용자 로컬 환경에서 완료했다고 보고되었다. 초기 구조 리팩토링 및 프로덕션 번들·미리보기 검증은 사용자 로컬 환경에서 완료했다고 보고되었다. 공통 오류 처리의 정상 응답, 업무 예외, 시스템 예외, IPC 통신 오류 및 정상 코드 복구는 사용자 보고 기준으로 확인하였다. 최종 명령별 로그는 직접 확인하지 않았다. 실습 02-10에서 사용자 제출 tree 및 import 목록을 검토하였으며, 이후 보안 관련 파일 추가 구조는 부분 코드와 완료 보고에 근거한다. 최종 전체 파일 및 명령 로그는 직접 점검하지 않았다. 보안 검증은 ADR-0003 참조. 업무별 상세 IPC 계약, Windows 설치 파일 검증 및 이번 문서의 Git 커밋은 아직 확인하지 않았다.
 
 ## 14. 변경 이력
 
@@ -787,3 +828,5 @@ useAppInfo는 AppInfoResponse 또는 null 상태를 관리하고 최초 렌더�
 | v0.5.0 | 2026-12-18 | 프로세스별 Path Alias 정책, TypeScript·electron-vite 설정 및 @shared 검증 결과 추가 |
 | v0.6.0 | 2026-12-18 | 기본 IPC 채널·DTO·API 계약 및 타입 연동 설계, 사용자 검증 결과 추가 |
 | v0.7.0 | 2026-12-21 | 초기 코드 리팩토링 실구조, 책임 분리 및 Alias·정적 검사·프로덕션 번들 검증 결과 추가 |
+| v0.8.0 | 2026-12-21 | ADR-0002 공통 응답·예외 처리 결정, 공통 파일 구조, API 반환 타입 및 Renderer 상태 처리 반영 |
+| v1.0.0 | 2026-12-22 | Stage 02 기준선, 최종 구조 및 보안 파일·발신자 검증 반영 |
