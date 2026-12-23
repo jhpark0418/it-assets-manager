@@ -1,0 +1,246 @@
+// SQLite reference SQL is authoritative for partial/expression indexes.
+Project IT_Assets_Manager {
+ database_type: 'SQLite'
+}
+
+Table departments {
+ id integer [pk, increment, not null]
+ name text [not null]
+ parent_id integer
+ indexes {
+  parent_id [name: 'idx_departments_parent_id']
+ }
+ checks {
+  `trim(name)<>''` [name: 'ck_departments_name']
+  `parent_id IS NULL OR parent_id<>id` [name: 'ck_departments_parent_id']
+ }
+}
+
+Table employees {
+ id integer [pk, increment, not null]
+ name text [not null]
+ department_id integer [not null]
+ position text
+ status text [not null, default: 'ACTIVE']
+ hire_date text
+ resignation_date text
+ note text
+ indexes {
+  department_id [name: 'idx_employees_department_id']
+ }
+ checks {
+  `trim(name)<>''` [name: 'ck_employees_name']
+  `status IN ('ACTIVE','RESIGNED')` [name: 'ck_employees_status']
+  `hire_date IS NULL OR resignation_date IS NULL OR resignation_date>=hire_date` [name: 'ck_employees_dates']
+  `status<>'ACTIVE' OR resignation_date IS NULL` [name: 'ck_employees_resignation']
+ }
+}
+
+Table asset_types {
+ id integer [pk, increment, not null]
+ name text [not null]
+ has_hardware integer [not null]
+ indexes {
+  name [unique, name: 'uq_asset_types_name']
+ }
+ checks {
+  `trim(name)<>''` [name: 'ck_asset_types_name']
+  `has_hardware IN (0,1)` [name: 'ck_asset_types_has_hardware']
+ }
+}
+
+Table assets {
+ id integer [pk, increment, not null]
+ asset_no text [not null]
+ asset_type_id integer [not null]
+ manufacturer text
+ model text
+ serial_no text
+ status text [not null, default: 'REGISTERED']
+ purchase_date text
+ disposal_date text
+ note text
+ indexes {
+  asset_no [unique, name: 'uq_assets_asset_no']
+  asset_type_id [name: 'idx_assets_asset_type_id']
+ }
+ checks {
+  `trim(asset_no)<>''` [name: 'ck_assets_asset_no']
+  `status IN ('REGISTERED','PREPARING','AVAILABLE','IN_USE','RETURNED','UNDER_REPAIR','DISPOSED','LOST')` [name: 'ck_assets_status']
+  `purchase_date IS NULL OR disposal_date IS NULL OR disposal_date>=purchase_date` [name: 'ck_assets_dates']
+ }
+}
+
+Table asset_hardware {
+ asset_id integer [pk, not null]
+ cpu text
+ gpu text
+ ram_gb integer
+ ram_detail text
+ ssd_gb integer
+ hdd_gb integer
+ storage_detail text
+ os text
+ ip_address text
+ mac_address text
+ checks {
+  `ram_gb IS NULL OR (typeof(ram_gb)='integer' AND ram_gb>=0)` [name: 'ck_asset_hardware_ram_gb']
+  `ssd_gb IS NULL OR (typeof(ssd_gb)='integer' AND ssd_gb>=0)` [name: 'ck_asset_hardware_ssd_gb']
+  `hdd_gb IS NULL OR (typeof(hdd_gb)='integer' AND hdd_gb>=0)` [name: 'ck_asset_hardware_hdd_gb']
+ }
+}
+
+Table asset_assignments {
+ id integer [pk, increment, not null]
+ asset_id integer [not null]
+ employee_id integer
+ department_id integer
+ assigned_date text [not null]
+ assignment_reason text
+ assignment_note text
+ returned_date text
+ return_reason text
+ return_note text
+ is_cancelled integer [not null, default: 0]
+ indexes {
+  asset_id [name: 'idx_asset_assignments_asset_id']
+  employee_id [name: 'idx_asset_assignments_employee_id']
+  department_id [name: 'idx_asset_assignments_department_id']
+ }
+ checks {
+  `(employee_id IS NOT NULL)<>(department_id IS NOT NULL)` [name: 'ck_asset_assignments_target']
+  `returned_date IS NULL OR returned_date>=assigned_date` [name: 'ck_asset_assignments_dates']
+  `is_cancelled IN (0,1)` [name: 'ck_asset_assignments_cancelled']
+ }
+}
+
+Table software_products {
+ id integer [pk, increment, not null]
+ name text [not null]
+ version text
+ manufacturer text
+ checks {
+  `trim(name)<>''` [name: 'ck_software_products_name']
+ }
+}
+
+Table software_accounts {
+ id integer [pk, increment, not null]
+ provider text [not null]
+ email text [not null]
+ purpose text
+ note text
+ checks {
+  `trim(provider)<>''` [name: 'ck_software_accounts_provider']
+  `trim(email)<>''` [name: 'ck_software_accounts_email']
+ }
+}
+
+Table software_licenses {
+ id integer [pk, increment, not null]
+ product_id integer [not null]
+ account_id integer
+ license_type text [not null]
+ key_suffix text
+ expiry_date text
+ note text
+ indexes {
+  product_id [name: 'idx_software_licenses_product_id']
+  account_id [name: 'idx_software_licenses_account_id']
+ }
+ checks {
+  `license_type IN ('RETAIL','SUBSCRIPTION','OTHER')` [name: 'ck_software_licenses_type']
+  `key_suffix IS NULL OR (length(key_suffix)=5 AND key_suffix NOT GLOB '*[^A-Z0-9]*')` [name: 'ck_software_licenses_key_suffix']
+ }
+}
+
+Table software_license_assignments {
+ id integer [pk, increment, not null]
+ license_id integer [not null]
+ asset_id integer
+ employee_id integer
+ assigned_date text
+ note text
+ indexes {
+  license_id [name: 'idx_software_license_assignments_license_id']
+  asset_id [name: 'idx_software_license_assignments_asset_id']
+  employee_id [name: 'idx_software_license_assignments_employee_id']
+ }
+ checks {
+  `(asset_id IS NOT NULL)<>(employee_id IS NOT NULL)` [name: 'ck_software_license_assignments_target']
+ }
+}
+
+Table maintenance_logs {
+ id integer [pk, increment, not null]
+ asset_id integer [not null]
+ maintenance_type text [not null]
+ status text [not null, default: 'REQUESTED']
+ requested_date text [not null]
+ completed_date text
+ requester_id integer
+ assignee_id integer
+ symptom text
+ cause text
+ action text
+ repair_type text
+ vendor_name text
+ note text
+ indexes {
+  asset_id [name: 'idx_maintenance_logs_asset_id']
+  requester_id [name: 'idx_maintenance_logs_requester_id']
+  assignee_id [name: 'idx_maintenance_logs_assignee_id']
+ }
+ checks {
+  `maintenance_type IN ('REPAIR','PREPARATION','COMPONENT_CHANGE','OTHER')` [name: 'ck_maintenance_logs_type']
+  `status IN ('REQUESTED','IN_PROGRESS','COMPLETED','CANCELLED')` [name: 'ck_maintenance_logs_status']
+  `completed_date IS NULL OR completed_date>=requested_date` [name: 'ck_maintenance_logs_dates']
+  `(status='COMPLETED')=(completed_date IS NOT NULL)` [name: 'ck_maintenance_logs_completed']
+  `repair_type IS NULL OR repair_type IN ('INTERNAL','EXTERNAL')` [name: 'ck_maintenance_logs_repair_type']
+  `vendor_name IS NULL OR repair_type IS 'EXTERNAL'` [name: 'ck_maintenance_logs_vendor']
+ }
+}
+
+Table maintenance_component_changes {
+ id integer [pk, increment, not null]
+ maintenance_id integer [not null]
+ component_type text [not null]
+ change_type text [not null]
+ before_detail text
+ after_detail text
+ note text
+ indexes {
+  maintenance_id [name: 'idx_maintenance_component_changes_maintenance_id']
+ }
+ checks {
+  `component_type IN ('CPU','RAM','SSD','HDD','GPU','MOTHERBOARD','PSU','OTHER')` [name: 'ck_maintenance_component_changes_component']
+  `change_type IN ('ADD','REMOVE','REPLACE')` [name: 'ck_maintenance_component_changes_change']
+  `(change_type='ADD' AND before_detail IS NULL AND after_detail IS NOT NULL AND trim(after_detail)<>'') OR (change_type='REMOVE' AND before_detail IS NOT NULL AND trim(before_detail)<>'' AND after_detail IS NULL) OR (change_type='REPLACE' AND before_detail IS NOT NULL AND trim(before_detail)<>'' AND after_detail IS NOT NULL AND trim(after_detail)<>'')` [name: 'ck_maintenance_component_changes_details']
+ }
+}
+
+Ref fk_departments_parent_id: departments.parent_id > departments.id [delete: restrict, update: restrict]
+Ref fk_employees_department_id: employees.department_id > departments.id [delete: restrict, update: restrict]
+Ref fk_assets_asset_type_id: assets.asset_type_id > asset_types.id [delete: restrict, update: restrict]
+Ref fk_asset_hardware_asset_id: asset_hardware.asset_id - assets.id [delete: restrict, update: restrict]
+Ref fk_asset_assignments_asset_id: asset_assignments.asset_id > assets.id [delete: restrict, update: restrict]
+Ref fk_asset_assignments_employee_id: asset_assignments.employee_id > employees.id [delete: restrict, update: restrict]
+Ref fk_asset_assignments_department_id: asset_assignments.department_id > departments.id [delete: restrict, update: restrict]
+Ref fk_software_licenses_product_id: software_licenses.product_id > software_products.id [delete: restrict, update: restrict]
+Ref fk_software_licenses_account_id: software_licenses.account_id > software_accounts.id [delete: restrict, update: restrict]
+Ref fk_software_license_assignments_license_id: software_license_assignments.license_id > software_licenses.id [delete: restrict, update: restrict]
+Ref fk_software_license_assignments_asset_id: software_license_assignments.asset_id > assets.id [delete: restrict, update: restrict]
+Ref fk_software_license_assignments_employee_id: software_license_assignments.employee_id > employees.id [delete: restrict, update: restrict]
+Ref fk_maintenance_logs_asset_id: maintenance_logs.asset_id > assets.id [delete: restrict, update: restrict]
+Ref fk_maintenance_logs_requester_id: maintenance_logs.requester_id > employees.id [delete: restrict, update: restrict]
+Ref fk_maintenance_logs_assignee_id: maintenance_logs.assignee_id > employees.id [delete: restrict, update: restrict]
+Ref fk_maintenance_component_changes_maintenance_id: maintenance_component_changes.maintenance_id > maintenance_logs.id [delete: restrict, update: restrict]
+
+// SQLite-specific indexes:
+// CREATE UNIQUE INDEX uq_departments_root_name ON departments (name) WHERE parent_id IS NULL;
+// CREATE UNIQUE INDEX uq_departments_parent_id_name ON departments (parent_id,name) WHERE parent_id IS NOT NULL;
+// CREATE UNIQUE INDEX uq_asset_assignments_active ON asset_assignments (asset_id) WHERE returned_date IS NULL AND is_cancelled=0;
+// CREATE UNIQUE INDEX uq_software_products_identity ON software_products (name,COALESCE(version,''),COALESCE(manufacturer,''));
+// CREATE UNIQUE INDEX uq_software_accounts_identity ON software_accounts (provider COLLATE NOCASE,email COLLATE NOCASE);
+// CREATE UNIQUE INDEX uq_software_license_assignments_asset ON software_license_assignments (license_id,asset_id) WHERE asset_id IS NOT NULL;
+// CREATE UNIQUE INDEX uq_software_license_assignments_employee ON software_license_assignments (license_id,employee_id) WHERE employee_id IS NOT NULL;
