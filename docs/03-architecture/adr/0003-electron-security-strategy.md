@@ -1,12 +1,12 @@
 # ADR-0003. Electron 보안 경계 및 IPC 발신자 검증
 
-| 항목 | 내용 |
-|---|---|
-| 프로젝트 | IT Assets Manager |
-| 상태 | Accepted (채택) |
-| 결정일 | 2026-12-22 |
-| 버전 | v1.0.0 |
-| 관련 실습 | Stage 02 / 실습 10-D |
+| 항목      | 내용                                                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 프로젝트  | IT Assets Manager                                                                                                                                           |
+| 상태      | Accepted (채택)                                                                                                                                             |
+| 결정일    | 2026-12-22                                                                                                                                                  |
+| 버전      | v1.0.0                                                                                                                                                      |
+| 관련 실습 | Stage 02 / 실습 10-D                                                                                                                                        |
 | 관련 문서 | [시스템 아키텍처 설계서](../architecture.md), [ADR-0002](0002-error-handling-strategy.md), [IPC 인터페이스 명세서](../../05-interface/ipc-specification.md) |
 
 ## 1. 배경 및 목표
@@ -15,14 +15,14 @@
 
 ## 2. 대안 및 결정
 
-| 결정 대상 | 비교한 대안 | 채택 |
-|---|---|---|
-| BrowserWindow | 템플릿의 sandbox 비활성화 유지 / 보안 옵션 명시 | sandbox 활성화 및 옵션 명시 |
-| Preload | 기존 우회 노출 / Guard Clause / contextBridge 직접 호출 | B안: Guard Clause, contextIsolation 필수 |
-| 외부 링크 | 전체 차단 / HTTPS 허용 / Allowlist | C안: HTTPS Origin Allowlist, 기본 거부 |
-| 문서 이동 | 전체 차단 / 동일 Origin 허용 / Allowlist | A안: Renderer의 Main Frame 새 문서 이동 차단 |
-| CSP | HTML Meta / HTTP Header / 환경별 정책 | HTML Meta 기반 공통 정책 |
-| IPC 발신자 | 개별 Handler / Wrapper 내부 / Validator + Wrapper | C안: 전용 Validator + 공통 Wrapper |
+| 결정 대상     | 비교한 대안                                             | 채택                                         |
+| ------------- | ------------------------------------------------------- | -------------------------------------------- |
+| BrowserWindow | 템플릿의 sandbox 비활성화 유지 / 보안 옵션 명시         | sandbox 활성화 및 옵션 명시                  |
+| Preload       | 기존 우회 노출 / Guard Clause / contextBridge 직접 호출 | B안: Guard Clause, contextIsolation 필수     |
+| 외부 링크     | 전체 차단 / HTTPS 허용 / Allowlist                      | C안: HTTPS Origin Allowlist, 기본 거부       |
+| 문서 이동     | 전체 차단 / 동일 Origin 허용 / Allowlist                | A안: Renderer의 Main Frame 새 문서 이동 차단 |
+| CSP           | HTML Meta / HTTP Header / 환경별 정책                   | HTML Meta 기반 공통 정책                     |
+| IPC 발신자    | 개별 Handler / Wrapper 내부 / Validator + Wrapper       | C안: 전용 Validator + 공통 Wrapper           |
 
 단일 개발자가 관리하는 로컬 앱에 필요한 방어 계층을 구축하되 외부 링크는 실제 업무 요구에 따라 확장한다.
 
@@ -71,16 +71,16 @@ connect-src는 명시하지 않고 default-src의 적용을 받는다. 인라인
 
 ## 4. 검증 결과
 
-| 시나리오 | 결과 (사용자 보고) |
-|---|---|
-| Sandbox 활성화 후 API 정상 호출 | 완료 |
-| 공개 API 구조, window.electron 미노출 | 확인 |
-| 외부 링크 허용 Origin / 미등록 / HTTP / 다른 포트 / about:blank | 정상 동작 확인 |
-| 외부 및 동일 Origin 새 문서 이동 차단, Hash 변경 | 완료 |
-| 개발 및 빌드 Preview IPC 정상 호출 | 완료 |
-| 미등록 WebContents | FORBIDDEN 확인 |
-| 등록 WebContents의 문서 URL 불일치 및 복구 | 검증 완료 보고 |
-| CSP 인라인 스크립트 차단, 테스트 코드 제거 및 최종 빌드 | 검증 완료 보고 |
+| 시나리오                                                        | 결과 (사용자 보고) |
+| --------------------------------------------------------------- | ------------------ |
+| Sandbox 활성화 후 API 정상 호출                                 | 완료               |
+| 공개 API 구조, window.electron 미노출                           | 확인               |
+| 외부 링크 허용 Origin / 미등록 / HTTP / 다른 포트 / about:blank | 정상 동작 확인     |
+| 외부 및 동일 Origin 새 문서 이동 차단, Hash 변경                | 완료               |
+| 개발 및 빌드 Preview IPC 정상 호출                              | 완료               |
+| 미등록 WebContents                                              | FORBIDDEN 확인     |
+| 등록 WebContents의 문서 URL 불일치 및 복구                      | 검증 완료 보고     |
+| CSP 인라인 스크립트 차단, 테스트 코드 제거 및 최종 빌드         | 검증 완료 보고     |
 
 최종 전체 소스 및 명령별 로그는 직접 확보하지 않았다. 위 결과는 사용자 로컬 환경 검증 보고에 근거하며 종합 침투 테스트를 뜻하지 않는다.
 

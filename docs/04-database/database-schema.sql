@@ -1,4 +1,5 @@
--- Reference schema for an empty SQLite database; not a TypeORM migration.
+-- Reference schema v1.1 for an empty SQLite database; not a TypeORM migration.
+-- Includes InitialSchema1798505962798 and ConvertDetailFieldsToJson1798589639801.
 PRAGMA foreign_keys = ON;
 BEGIN;
 
@@ -66,7 +67,9 @@ CREATE TABLE asset_hardware (
   CONSTRAINT fk_asset_hardware_asset_id FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT ck_asset_hardware_ram_gb CHECK (ram_gb IS NULL OR (typeof(ram_gb)='integer' AND ram_gb>=0)),
   CONSTRAINT ck_asset_hardware_ssd_gb CHECK (ssd_gb IS NULL OR (typeof(ssd_gb)='integer' AND ssd_gb>=0)),
-  CONSTRAINT ck_asset_hardware_hdd_gb CHECK (hdd_gb IS NULL OR (typeof(hdd_gb)='integer' AND hdd_gb>=0))
+  CONSTRAINT ck_asset_hardware_hdd_gb CHECK (hdd_gb IS NULL OR (typeof(hdd_gb)='integer' AND hdd_gb>=0)),
+  CONSTRAINT ck_asset_hardware_ram_detail CHECK (CASE WHEN ram_detail IS NULL THEN 1 WHEN json_valid(ram_detail) THEN json_type(ram_detail) = 'array' ELSE 0 END),
+  CONSTRAINT ck_asset_hardware_storage_detail CHECK (CASE WHEN storage_detail IS NULL THEN 1 WHEN json_valid(storage_detail) THEN json_type(storage_detail) = 'array' ELSE 0 END)
 ) WITHOUT ROWID;
 
 CREATE TABLE asset_assignments (
@@ -171,7 +174,9 @@ CREATE TABLE maintenance_component_changes (
   CONSTRAINT fk_maintenance_component_changes_maintenance_id FOREIGN KEY (maintenance_id) REFERENCES maintenance_logs(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT ck_maintenance_component_changes_component CHECK (component_type IN ('CPU','RAM','SSD','HDD','GPU','MOTHERBOARD','PSU','OTHER')),
   CONSTRAINT ck_maintenance_component_changes_change CHECK (change_type IN ('ADD','REMOVE','REPLACE')),
-  CONSTRAINT ck_maintenance_component_changes_details CHECK ((change_type='ADD' AND before_detail IS NULL AND after_detail IS NOT NULL AND trim(after_detail)<>'') OR (change_type='REMOVE' AND before_detail IS NOT NULL AND trim(before_detail)<>'' AND after_detail IS NULL) OR (change_type='REPLACE' AND before_detail IS NOT NULL AND trim(before_detail)<>'' AND after_detail IS NOT NULL AND trim(after_detail)<>''))
+  CONSTRAINT ck_maintenance_component_changes_details CHECK ((change_type='ADD' AND before_detail IS NULL AND after_detail IS NOT NULL) OR (change_type='REMOVE' AND before_detail IS NOT NULL AND after_detail IS NULL) OR (change_type='REPLACE' AND before_detail IS NOT NULL AND after_detail IS NOT NULL)),
+  CONSTRAINT ck_maintenance_component_changes_before_detail CHECK (CASE WHEN before_detail IS NULL THEN 1 WHEN json_valid(before_detail) THEN json_type(before_detail) = 'object' ELSE 0 END),
+  CONSTRAINT ck_maintenance_component_changes_after_detail CHECK (CASE WHEN after_detail IS NULL THEN 1 WHEN json_valid(after_detail) THEN json_type(after_detail) = 'object' ELSE 0 END)
 );
 
 CREATE UNIQUE INDEX uq_departments_root_name ON departments (name) WHERE parent_id IS NULL;

@@ -1,14 +1,14 @@
 # IT Assets Manager — IPC 인터페이스 명세서
 
-| 항목 | 내용 |
-|---|---|
-| 문서 ID | IFC-001 |
-| 버전 | v0.4.0 |
-| 작성일 | 2026-12-18 |
-| 최종 갱신일 | 2026-12-22 |
-| 상태 | Stage 02 기준선 (기본 조회 API 및 발신자 검증, 업무 API 추가 예정) |
-| 관련 실습 | Stage 02 / 실습 07-A~F, 08-A~F, 09, 10 |
-| 관련 문서 | [프로젝트 구조 설계서](../03-architecture/project-structure.md), [ADR-0001](../03-architecture/adr/0001-architecture-selection.md), [ADR-0002](../03-architecture/adr/0002-error-handling-strategy.md), [ADR-0003](../03-architecture/adr/0003-electron-security-strategy.md) |
+| 항목        | 내용                                                                                                                                                                                                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 문서 ID     | IFC-001                                                                                                                                                                                                                                                                       |
+| 버전        | v0.4.0                                                                                                                                                                                                                                                                        |
+| 작성일      | 2026-12-18                                                                                                                                                                                                                                                                    |
+| 최종 갱신일 | 2026-12-22                                                                                                                                                                                                                                                                    |
+| 상태        | Stage 02 기준선 (기본 조회 API 및 발신자 검증, 업무 API 추가 예정)                                                                                                                                                                                                            |
+| 관련 실습   | Stage 02 / 실습 07-A~F, 08-A~F, 09, 10                                                                                                                                                                                                                                        |
+| 관련 문서   | [프로젝트 구조 설계서](../03-architecture/project-structure.md), [ADR-0001](../03-architecture/adr/0001-architecture-selection.md), [ADR-0002](../03-architecture/adr/0002-error-handling-strategy.md), [ADR-0003](../03-architecture/adr/0003-electron-security-strategy.md) |
 
 ## 1. 목적 및 범위
 
@@ -33,17 +33,17 @@ Renderer의 useAppInfo Hook은 화면에서 사용하는 공개 window.api 객�
 
 ## 3. 명명 및 정의 규칙
 
-| 대상 | 규칙 | 예시 |
-|---|---|---|
-| IPC 채널 | `{namespace}:{action}` | app:getInfo |
-| Namespace | 소문자 업무 모듈명 | assets |
-| Action | camelCase | getVersion, getById |
-| 중앙 상수 객체 | SCREAMING_SNAKE_CASE | IPC_CHANNELS |
-| 채널 그룹 및 속성 | SCREAMING_SNAKE_CASE | APP.GET_INFO |
-| 공개 API | window.api.{namespace}.{action} | window.api.app.getInfo() |
-| 요청·응답 DTO | PascalCase + Request 또는 Response | AppInfoResponse |
-| 업무별 API 계약 | PascalCase + API | AppAPI |
-| 최상위 API 계약 | API | Window.api: API |
+| 대상              | 규칙                               | 예시                     |
+| ----------------- | ---------------------------------- | ------------------------ |
+| IPC 채널          | `{namespace}:{action}`             | app:getInfo              |
+| Namespace         | 소문자 업무 모듈명                 | assets                   |
+| Action            | camelCase                          | getVersion, getById      |
+| 중앙 상수 객체    | SCREAMING_SNAKE_CASE               | IPC_CHANNELS             |
+| 채널 그룹 및 속성 | SCREAMING_SNAKE_CASE               | APP.GET_INFO             |
+| 공개 API          | window.api.{namespace}.{action}    | window.api.app.getInfo() |
+| 요청·응답 DTO     | PascalCase + Request 또는 Response | AppInfoResponse          |
+| 업무별 API 계약   | PascalCase + API                   | AppAPI                   |
+| 최상위 API 계약   | API                                | Window.api: API          |
 
 IPC 채널값은 Shared의 중앙 상수 객체 한 곳에서 정의한다. Main과 Preload는 동일한 그룹화 상수를 참조하며 문자열을 중복 하드코딩하지 않는다. `as const`는 문자열 리터럴 타입 및 읽기 전용 타입 추론을 지원하지만 객체를 런타임에 동결하는 것은 아니다.
 
@@ -51,40 +51,40 @@ IPC 채널값은 Shared의 중앙 상수 객체 한 곳에서 정의한다. Main
 
 ## 4. 적용 파일
 
-| 경로 | 책임 |
-|---|---|
-| src/shared/constants/app.constants.ts | APP_NAME 상수 |
-| src/shared/dtos/app-info.dto.ts | 애플리케이션 수준 응답 DTO |
-| src/shared/ipc/channels.ts | 중앙 채널 정의 |
-| src/shared/ipc/ipc.types.ts | ApiSuccess, ApiFailure, ApiResult |
-| src/shared/ipc/ipc-result.ts | success, failure 생성 함수 |
-| src/shared/errors/error-codes.ts | ERROR_CODES, ErrorCode |
-| src/shared/errors/error.types.ts | ApiError |
-| src/main/common/errors/app.error.ts | 업무 예외 |
-| src/main/common/errors/error-handler.ts | 예외 변환 |
-| src/main/ipc/wrappers/ipc-handler.wrapper.ts | 공통 응답·예외 처리 및 발신자 검증 |
+| 경로                                             | 책임                                      |
+| ------------------------------------------------ | ----------------------------------------- |
+| src/shared/constants/app.constants.ts            | APP_NAME 상수                             |
+| src/shared/dtos/app-info.dto.ts                  | 애플리케이션 수준 응답 DTO                |
+| src/shared/ipc/channels.ts                       | 중앙 채널 정의                            |
+| src/shared/ipc/ipc.types.ts                      | ApiSuccess, ApiFailure, ApiResult         |
+| src/shared/ipc/ipc-result.ts                     | success, failure 생성 함수                |
+| src/shared/errors/error-codes.ts                 | ERROR_CODES, ErrorCode                    |
+| src/shared/errors/error.types.ts                 | ApiError                                  |
+| src/main/common/errors/app.error.ts              | 업무 예외                                 |
+| src/main/common/errors/error-handler.ts          | 예외 변환                                 |
+| src/main/ipc/wrappers/ipc-handler.wrapper.ts     | 공통 응답·예외 처리 및 발신자 검증        |
 | src/main/common/security/ipc-sender.validator.ts | WebContents 등록과 Sender Frame·문서 검증 |
-| src/main/windows/main-window.ts | 의도한 문서 URL을 로딩 전에 등록 |
-| src/shared/ipc/contracts/app.api.contract.ts | AppAPI 계약 |
-| src/shared/ipc/api.contract.ts | 전체 API 계약 집계 |
-| src/main/index.ts | Electron 생명주기 및 bootstrap 호출 |
-| src/main/bootstrap/bootstrap.ts | 초기화 및 IPC 중앙 등록 호출 |
-| src/main/ipc/register-handlers.ts | 전체 IPC Handler 등록 통합 |
-| src/main/ipc/handlers/app.handler.ts | 앱 버전 및 앱 정보 Handler 등록 |
-| src/preload/apis/app.api.ts | 앱 조회 IPC 호출 구현 |
-| src/preload/index.ts | API 객체 통합 및 contextBridge 노출 |
-| src/preload/index.d.ts | Window.api 전역 타입 |
-| src/renderer/src/hooks/useAppInfo.ts | getInfo 호출 및 React 상태 관리 |
-| src/renderer/src/App.tsx | Hook 반환값에 따른 UI 표시 |
+| src/main/windows/main-window.ts                  | 의도한 문서 URL을 로딩 전에 등록          |
+| src/shared/ipc/contracts/app.api.contract.ts     | AppAPI 계약                               |
+| src/shared/ipc/api.contract.ts                   | 전체 API 계약 집계                        |
+| src/main/index.ts                                | Electron 생명주기 및 bootstrap 호출       |
+| src/main/bootstrap/bootstrap.ts                  | 초기화 및 IPC 중앙 등록 호출              |
+| src/main/ipc/register-handlers.ts                | 전체 IPC Handler 등록 통합                |
+| src/main/ipc/handlers/app.handler.ts             | 앱 버전 및 앱 정보 Handler 등록           |
+| src/preload/apis/app.api.ts                      | 앱 조회 IPC 호출 구현                     |
+| src/preload/index.ts                             | API 객체 통합 및 contextBridge 노출       |
+| src/preload/index.d.ts                           | Window.api 전역 타입                      |
+| src/renderer/src/hooks/useAppInfo.ts             | getInfo 호출 및 React 상태 관리           |
+| src/renderer/src/App.tsx                         | Hook 반환값에 따른 UI 표시                |
 
 실습 02-08에서 Main의 Handler를 분리하고 중앙 등록 함수와 bootstrap을 연결하였다. 실습 02-09에서는 채널명과 API 메서드명을 유지하고 응답 계약을 ApiResult로 변경하였다. 앱 수준 DTO는 shared/dtos/에, 앱 수준 계약은 shared/ipc/contracts/에 배치한다. 업무 전용 DTO 및 계약은 shared/modules/{업무}/ 하위에 배치한다.
 
 ## 5. 구현된 IPC 채널 목록
 
-| ID | 상수 | 채널명 | 공개 API | 요청 인자 | 응답 타입 | 상태 |
-|---|---|---|---|---|---|---|
-| IPC-APP-001 | IPC_CHANNELS.APP.GET_VERSION | app:getVersion | window.api.app.getVersion() | 없음 | Promise<ApiResult<string>> | 구현 및 사용자 검증 완료 |
-| IPC-APP-002 | IPC_CHANNELS.APP.GET_INFO | app:getInfo | window.api.app.getInfo() | 없음 | Promise<ApiResult<AppInfoResponse>> | 구현 및 사용자 검증 완료 |
+| ID          | 상수                         | 채널명         | 공개 API                    | 요청 인자 | 응답 타입                           | 상태                     |
+| ----------- | ---------------------------- | -------------- | --------------------------- | --------- | ----------------------------------- | ------------------------ |
+| IPC-APP-001 | IPC_CHANNELS.APP.GET_VERSION | app:getVersion | window.api.app.getVersion() | 없음      | Promise<ApiResult<string>>          | 구현 및 사용자 검증 완료 |
+| IPC-APP-002 | IPC_CHANNELS.APP.GET_INFO    | app:getInfo    | window.api.app.getInfo()    | 없음      | Promise<ApiResult<AppInfoResponse>> | 구현 및 사용자 검증 완료 |
 
 두 채널 모두 요청-응답 방식(ipcRenderer.invoke 및 ipcMain.handle)을 사용한다. Main은 동기적으로 값을 반환할 수 있지만, Renderer에서 호출하는 API는 Promise로 응답한다.
 
@@ -97,6 +97,7 @@ IPC 채널값은 Shared의 중앙 상수 객체 한 곳에서 정의한다. Main
 - 데이터 변경: 없음
 
 호출 예시:
+
 ```typescript
 const result = await window.api.app.getVersion()
 if (result.success) console.log(result.data)
@@ -112,18 +113,20 @@ if (result.success) console.log(result.data)
 - 성공 데이터 타입: AppInfoResponse (공개 API에서는 Promise<ApiResult<AppInfoResponse>>)
 - 데이터 변경: 없음
 
-| 응답 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| name | string | O | Shared의 APP_NAME 상수로 정의한 앱 이름 |
-| version | string | O | 현재 실행 애플리케이션의 버전 |
+| 응답 필드 | 타입   | 필수 | 설명                                    |
+| --------- | ------ | ---- | --------------------------------------- |
+| name      | string | O    | Shared의 APP_NAME 상수로 정의한 앱 이름 |
+| version   | string | O    | 현재 실행 애플리케이션의 버전           |
 
 호출 예시:
+
 ```typescript
 const result = await window.api.app.getInfo()
 if (result.success) console.log(result.data)
 ```
 
 응답 예시:
+
 ```json
 {
   "success": true,
@@ -229,13 +232,13 @@ export interface ApiError {
 
 위 타입은 설명을 위해 합쳐서 표시하였다. 실제 파일은 4절의 구조로 분리한다. success 리터럴로 분기하면 TypeScript가 data 또는 error의 사용 범위를 좁힐 수 있다.
 
-| 오류 코드 | 의미 |
-|---|---|
-| INVALID_INPUT | 입력값 또는 요청 형식이 유효하지 않음 |
-| NOT_FOUND | 요청한 데이터가 없음 |
-| CONFLICT | 현재 상태 또는 기존 데이터와 충돌 |
-| FORBIDDEN | IPC 발신자 검증 실패에 따른 접근 거부 |
-| INTERNAL_ERROR | 예상하지 못한 내부 오류 |
+| 오류 코드      | 의미                                  |
+| -------------- | ------------------------------------- |
+| INVALID_INPUT  | 입력값 또는 요청 형식이 유효하지 않음 |
+| NOT_FOUND      | 요청한 데이터가 없음                  |
+| CONFLICT       | 현재 상태 또는 기존 데이터와 충돌     |
+| FORBIDDEN      | IPC 발신자 검증 실패에 따른 접근 거부 |
+| INTERNAL_ERROR | 예상하지 못한 내부 오류               |
 
 오류 코드는 ERROR_CODES 상수에서 타입을 파생한다. 업무 예외는 AppError(code, message)로 표현하며 false 결과를 반환한다. 예상하지 못한 내부 예외는 Main에서 로그를 남기고 다음 실패 객체로 변환한다.
 
@@ -310,43 +313,43 @@ flowchart TD
 
 ### 8.2. 실습 02-07~08 검증 결과 (당시 직접 반환 계약)
 
-| 검증 항목 | 기대 결과 | 결과 |
-|---|---|---|
-| getVersion() 호출 | 앱 버전 문자열 반환 | 정상 (사용자 보고) |
-| getInfo() 호출 | name, version 객체 반환 | 정상 (사용자 보고) |
-| 없는 메서드 getName() 호출 | TypeScript 오류 | 확인 완료 (사용자 보고) |
-| 버전 문자열을 number에 할당 | TypeScript 오류 | 확인 완료 (사용자 보고) |
-| 응답의 없는 author 속성 접근 | TypeScript 오류 | 확인 완료 (사용자 보고) |
-| 임시 테스트 코드 제거 | 정상 코드 복원 | 완료 (사용자 보고) |
-| npm run typecheck | 정상 종료 | 완료 (사용자 보고) |
-| npm run dev | 앱 정상 실행 | 완료 (사용자 보고) |
-| 중앙 등록 및 Bootstrap 분리 후 앱 조회 | 기존 계약 유지 | 정상 (사용자 보고) |
-| useAppInfo 조회 및 앱 정보 표시 | 화면 정상 표시 | 정상 (사용자 보고) |
-| npm run lint | 오류 없음 | 완료 (사용자 보고) |
-| npx electron-vite build | 프로덕션 번들 생성 | 완료 (사용자 보고) |
-| npm run start | 빌드 결과 실행 및 앱 정보 표시 | 정상 (사용자 보고) |
+| 검증 항목                              | 기대 결과                      | 결과                    |
+| -------------------------------------- | ------------------------------ | ----------------------- |
+| getVersion() 호출                      | 앱 버전 문자열 반환            | 정상 (사용자 보고)      |
+| getInfo() 호출                         | name, version 객체 반환        | 정상 (사용자 보고)      |
+| 없는 메서드 getName() 호출             | TypeScript 오류                | 확인 완료 (사용자 보고) |
+| 버전 문자열을 number에 할당            | TypeScript 오류                | 확인 완료 (사용자 보고) |
+| 응답의 없는 author 속성 접근           | TypeScript 오류                | 확인 완료 (사용자 보고) |
+| 임시 테스트 코드 제거                  | 정상 코드 복원                 | 완료 (사용자 보고)      |
+| npm run typecheck                      | 정상 종료                      | 완료 (사용자 보고)      |
+| npm run dev                            | 앱 정상 실행                   | 완료 (사용자 보고)      |
+| 중앙 등록 및 Bootstrap 분리 후 앱 조회 | 기존 계약 유지                 | 정상 (사용자 보고)      |
+| useAppInfo 조회 및 앱 정보 표시        | 화면 정상 표시                 | 정상 (사용자 보고)      |
+| npm run lint                           | 오류 없음                      | 완료 (사용자 보고)      |
+| npx electron-vite build                | 프로덕션 번들 생성             | 완료 (사용자 보고)      |
+| npm run start                          | 빌드 결과 실행 및 앱 정보 표시 | 정상 (사용자 보고)      |
 
 ### 8.3. 실습 02-09 공통 응답 검증
 
-| 검증 항목 | 기대 결과 | 결과 |
-|---|---|---|
-| 정상 호출 | success: true 및 data | 정상 (사용자 보고) |
-| 임시 AppError(NOT_FOUND) | success: false 및 지정 코드·메시지 | 정상 (사용자 보고) |
-| 임시 일반 Error | Main 로그 및 INTERNAL_ERROR, 일반 오류 표시 | 정상 (사용자 보고) |
-| GET_INFO 등록 일시 제거 | Promise reject, Hook catch 및 통신 오류 표시 | 정상 (사용자 보고) |
-| 정상 코드 복구 | 두 API 정상 동작 및 UI 복구 | 정상 동작 확인 보고 |
+| 검증 항목                | 기대 결과                                    | 결과                |
+| ------------------------ | -------------------------------------------- | ------------------- |
+| 정상 호출                | success: true 및 data                        | 정상 (사용자 보고)  |
+| 임시 AppError(NOT_FOUND) | success: false 및 지정 코드·메시지           | 정상 (사용자 보고)  |
+| 임시 일반 Error          | Main 로그 및 INTERNAL_ERROR, 일반 오류 표시  | 정상 (사용자 보고)  |
+| GET_INFO 등록 일시 제거  | Promise reject, Hook catch 및 통신 오류 표시 | 정상 (사용자 보고)  |
+| 정상 코드 복구           | 두 API 정상 동작 및 UI 복구                  | 정상 동작 확인 보고 |
 
 위 결과는 사용자 로컬 실행 환경에서 검증을 완료했다는 보고를 기준으로 기록했다. 최종 수정 파일 전문, 개별 로그 및 실제 출력 파일은 직접 확인하지 않았다. Windows 설치 파일과 실제 배포 환경 검증은 별도 범위이다.
 
 ### 8.4. 실습 02-10 발신자 검증
 
-| 시나리오 | 기대 결과 | 결과 |
-|---|---|---|
-| 등록된 개발 환경 Main Frame | 정상 ApiResult | 정상 확인 보고 |
-| 등록된 프로덕션 Preview Main Frame | 정상 ApiResult | 정상 확인 보고 |
-| 신뢰 등록 일시 누락 | FORBIDDEN | 검증 완료 보고 |
-| 등록 URL과 실제 문서 불일치 | FORBIDDEN | 검증 완료 보고 |
-| 등록 복구 및 Hash 변경 | 정상 호출 | 전체 시나리오 완료 보고 |
+| 시나리오                           | 기대 결과      | 결과                    |
+| ---------------------------------- | -------------- | ----------------------- |
+| 등록된 개발 환경 Main Frame        | 정상 ApiResult | 정상 확인 보고          |
+| 등록된 프로덕션 Preview Main Frame | 정상 ApiResult | 정상 확인 보고          |
+| 신뢰 등록 일시 누락                | FORBIDDEN      | 검증 완료 보고          |
+| 등록 URL과 실제 문서 불일치        | FORBIDDEN      | 검증 완료 보고          |
+| 등록 복구 및 Hash 변경             | 정상 호출      | 전체 시나리오 완료 보고 |
 
 개별 테스트 실행 로그는 직접 확인하지 않았다. 발신자 검증은 업무 입력·권한 검증을 대체하지 않는다.
 
@@ -361,9 +364,9 @@ flowchart TD
 
 ## 10. 변경 이력
 
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
-| v0.1.0 | 2026-12-18 | IPC 명명 규칙 및 앱 조회 API 두 개, DTO·계약·검증 결과 기록 |
+| 버전   | 날짜       | 변경 내용                                                                                         |
+| ------ | ---------- | ------------------------------------------------------------------------------------------------- |
+| v0.1.0 | 2026-12-18 | IPC 명명 규칙 및 앱 조회 API 두 개, DTO·계약·검증 결과 기록                                       |
 | v0.2.0 | 2026-12-21 | Main 중앙 등록·Bootstrap 및 Renderer Hook 적용, 변경 없는 IPC 계약과 리팩토링·빌드 검증 결과 기록 |
-| v0.3.0 | 2026-12-21 | ApiResult 공통 응답, 오류 코드, wrapper, Hook 처리 및 오류 시나리오 검증 반영 |
-| v0.4.0 | 2026-12-22 | FORBIDDEN 및 IPC Sender 검증·테스트 결과 반영 |
+| v0.3.0 | 2026-12-21 | ApiResult 공통 응답, 오류 코드, wrapper, Hook 처리 및 오류 시나리오 검증 반영                     |
+| v0.4.0 | 2026-12-22 | FORBIDDEN 및 IPC Sender 검증·테스트 결과 반영                                                     |

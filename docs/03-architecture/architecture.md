@@ -1,11 +1,11 @@
 # IT Assets Manager — 시스템 아키텍처 설계서
 
-| 항목 | 내용 |
-|---|---|
-| 문서 ID | ARC-001 (이번 정리에서 부여) |
-| 버전 | v1.0.0 |
-| 작성일 | 2026-12-22 |
-| 상태 | Stage 02 설계 기준선 / Git 반영 대기 |
+| 항목      | 내용                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 문서 ID   | ARC-001 (이번 정리에서 부여)                                                                                                                           |
+| 버전      | v1.0.0                                                                                                                                                 |
+| 작성일    | 2026-12-22                                                                                                                                             |
+| 상태      | Stage 02 설계 기준선 / Git 반영 대기                                                                                                                   |
 | 관련 문서 | [프로젝트 개요서](../01-project/project-overview.md), [프로젝트 구조 설계서](project-structure.md), [IPC 명세서](../05-interface/ipc-specification.md) |
 
 ## 1. 목적 및 적용 범위
@@ -14,14 +14,14 @@
 
 ## 2. 기술 구성과 배포 경계
 
-| 영역 | 기술 | 상태 |
-|---|---|---|
-| Desktop Runtime | Electron | 기본 실행 구현 |
-| 개발 및 번들 | electron-vite, npm, TypeScript | 구현 및 검증 |
-| 화면 | React | 앱 정보 표시 구현 |
-| 데이터 | SQLite + Drizzle ORM | 도입 계획, 미구축 |
-| UI 상세, 라우팅, 상태 관리 | 후속 선정·도입 | 미구축 |
-| 운영 | Windows 11 전용 관리 PC | 목표 환경 |
+| 영역                       | 기술                           | 상태              |
+| -------------------------- | ------------------------------ | ----------------- |
+| Desktop Runtime            | Electron                       | 기본 실행 구현    |
+| 개발 및 번들               | electron-vite, npm, TypeScript | 구현 및 검증      |
+| 화면                       | React                          | 앱 정보 표시 구현 |
+| 데이터                     | SQLite + Drizzle ORM           | 도입 계획, 미구축 |
+| UI 상세, 라우팅, 상태 관리 | 후속 선정·도입                 | 미구축            |
+| 운영                       | Windows 11 전용 관리 PC        | 목표 환경         |
 
 별도 웹 서버 및 DB 서버를 운영하지 않는 단일 로컬 앱이 목표다. 개발 시 Vite 서버를 로드하고 프로덕션 번들에서는 로컬 HTML을 로드한다. Windows 설치 파일 패키징과 설치 검증은 진행하지 않았다.
 
@@ -54,35 +54,35 @@ flowchart TB
 
 ## 3. 아키텍처 결정
 
-| 결정 | 요약 |
-|---|---|
-| [ADR-0001](adr/0001-architecture-selection.md) | 기능 중심 계층형 Modular Monolith |
-| [ADR-0002](adr/0002-error-handling-strategy.md) | 내부 예외 + IPC 경계에서 ApiResult 변환 |
+| 결정                                               | 요약                                               |
+| -------------------------------------------------- | -------------------------------------------------- |
+| [ADR-0001](adr/0001-architecture-selection.md)     | 기능 중심 계층형 Modular Monolith                  |
+| [ADR-0002](adr/0002-error-handling-strategy.md)    | 내부 예외 + IPC 경계에서 ApiResult 변환            |
 | [ADR-0003](adr/0003-electron-security-strategy.md) | Electron 보안 경계, URL Allowlist, IPC 발신자 검증 |
 
 Main은 업무별 modules/{업무}/handlers, services, repositories, types 구조. Bootstrap, Window, IPC 등록, 공통 오류·보안 및 DB infrastructure를 분리한다. Preload는 업무별 API 파일 및 window.api 네임스페이스로 구성한다. Renderer는 기능별 Feature의 pages/components/hooks/types와 공통 UI를 관리한다. Shared는 업무별 계약과 중앙 IPC 규격을 분리하고 실행 환경에 의존하지 않는다.
 
 ## 4. 업무 모듈 경계
 
-| 모듈 | 책임 |
-|---|---|
-| assets | 자산 정보·부품 등록/수정/제거, 폐기, 이력 조회 |
-| departments | 조직 계층 및 부서 등록/수정/삭제·비활성, 조회 |
-| employees | 직원 등록/수정, 소속, 퇴사, 조회 |
-| assignments | 자산 지급/반납, 현재 현황 및 이력 |
-| maintenance | 수리·점검 등 작업 이력 |
-| software | 설치 소프트웨어 및 라이선스 통합 관리 |
+| 모듈        | 책임                                           |
+| ----------- | ---------------------------------------------- |
+| assets      | 자산 정보·부품 등록/수정/제거, 폐기, 이력 조회 |
+| departments | 조직 계층 및 부서 등록/수정/삭제·비활성, 조회  |
+| employees   | 직원 등록/수정, 소속, 퇴사, 조회               |
+| assignments | 자산 지급/반납, 현재 현황 및 이력              |
+| maintenance | 수리·점검 등 작업 이력                         |
+| software    | 설치 소프트웨어 및 라이선스 통합 관리          |
 
 지급·반납은 자산의 현재 상태와 지급 이력을 일관되게 변경해야 한다. 부품 교체 시 현재 정보와 유지보수 이력을 함께 관리한다. 퇴사는 물리 삭제와 구분하며 참조 이력 보존을 고려한다. 관계, 상태값, 트랜잭션 세부 기준은 DB 및 업무 설계 단계에서 확정한다.
 
 ## 5. 의존성 및 호출 규칙
 
 | 참조 주체 / 대상 | Main | Preload | Renderer | Shared |
-|---|---|---|---|---|
-| Main | 허용 | 금지 | 금지 | 허용 |
-| Preload | 금지 | 허용 | 금지 | 허용 |
-| Renderer | 금지 | 금지 | 허용 | 허용 |
-| Shared | 금지 | 금지 | 금지 | 허용 |
+| ---------------- | ---- | ------- | -------- | ------ |
+| Main             | 허용 | 금지    | 금지     | 허용   |
+| Preload          | 금지 | 허용    | 금지     | 허용   |
+| Renderer         | 금지 | 금지    | 허용     | 허용   |
+| Shared           | 금지 | 금지    | 금지     | 허용   |
 
 이는 소스 import 규칙이다. Preload 구현을 Renderer에 직접 import하지 않는다. Renderer는 window.api만 호출한다. Handler는 경계 입력 검증 및 Service 호출, Service는 업무 규칙 및 트랜잭션 조정, Repository는 데이터 접근을 담당한다. 업무 모듈 간 임의 Repository 접근과 순환 의존을 피한다. Path Alias는 각 프로세스에 맞게 @main, @preload, @renderer, @shared를 사용할 수 있으나 강제 보안 경계는 아니다.
 
@@ -137,15 +137,15 @@ BrowserWindow는 contextIsolation/sandbox/webSecurity를 활성화하고 nodeInt
 
 ## 8. Stage 02 최종 검토 및 검증
 
-| 실습 | 결과 |
-|---|---|
-| 01~05 | 아키텍처 선정 및 프로세스별 목표 구조 확정 |
-| 06~08 | Alias, IPC 공유 계약 및 초기 코드 분리 구현 |
-| 09 | 정상/업무 예외/시스템 예외/IPC reject 처리 검증 |
+| 실습   | 결과                                                                                  |
+| ------ | ------------------------------------------------------------------------------------- |
+| 01~05  | 아키텍처 선정 및 프로세스별 목표 구조 확정                                            |
+| 06~08  | Alias, IPC 공유 계약 및 초기 코드 분리 구현                                           |
+| 09     | 정상/업무 예외/시스템 예외/IPC reject 처리 검증                                       |
 | 10-A~C | 사용자 제출 tree/import 목록 검토, 타입 전용 import 개선, 역할 및 오류 흐름 이해 확인 |
-| 10-D | 기본 Electron 보안, 외부 링크, 페이지 이동, CSP, IPC 정상/거부 및 최종 복구 검증 |
-| 10-E | 본 문서 및 ADR, 연관 문서 갱신 |
-| 10-F | 사용자 로컬 파일 반영 및 Git Commit 대기 |
+| 10-D   | 기본 Electron 보안, 외부 링크, 페이지 이동, CSP, IPC 정상/거부 및 최종 복구 검증      |
+| 10-E   | 본 문서 및 ADR, 연관 문서 갱신                                                        |
+| 10-F   | 사용자 로컬 파일 반영 및 Git Commit 대기                                              |
 
 코드 구조와 검증은 제출된 부분 코드, 명령 출력 및 사용자 완료 보고를 근거로 정리했다. 최종 소스 전체와 명령별 로그, Windows 설치 파일, 종합 보안 테스트를 직접 검증하지 않았다.
 
@@ -158,6 +158,6 @@ BrowserWindow는 contextIsolation/sandbox/webSecurity를 활성화하고 nodeInt
 
 ## 10. 변경 이력
 
-| 버전 | 날짜 | 내용 |
-|---|---|---|
+| 버전   | 날짜       | 내용                 |
+| ------ | ---------- | -------------------- |
 | v1.0.0 | 2026-12-22 | Stage 02 기준선 작성 |

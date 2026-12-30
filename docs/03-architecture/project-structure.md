@@ -1,14 +1,14 @@
 # IT Assets Manager — 프로젝트 구조 설계서
 
-| 항목 | 내용 |
-|---|---|
-| 문서 ID | ARC-002 |
-| 버전 | v1.0.0 |
-| 작성일 | 2026-12-18 |
-| 최종 갱신일 | 2026-12-22 |
-| 상태 | Stage 02 설계 기준선 (사용자 검증 완료, Git 반영 대기) |
-| 관련 문서 | [ADR-0001. 프로젝트 아키텍처 선택](adr/0001-architecture-selection.md), [ADR-0002. 공통 응답 및 예외 처리](adr/0002-error-handling-strategy.md), [ADR-0003](adr/0003-electron-security-strategy.md), [시스템 아키텍처 설계서](architecture.md) |
-| 관련 실습 | Stage 02 / 실습 02-A, 02-B, 03, 04-A, 04-B, 05, 06-A~D, 07-A~F, 08-A~F, 09, 10 |
+| 항목        | 내용                                                                                                                                                                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 문서 ID     | ARC-002                                                                                                                                                                                                                                        |
+| 버전        | v1.0.0                                                                                                                                                                                                                                         |
+| 작성일      | 2026-12-18                                                                                                                                                                                                                                     |
+| 최종 갱신일 | 2026-12-22                                                                                                                                                                                                                                     |
+| 상태        | Stage 02 설계 기준선 (사용자 검증 완료, Git 반영 대기)                                                                                                                                                                                         |
+| 관련 문서   | [ADR-0001. 프로젝트 아키텍처 선택](adr/0001-architecture-selection.md), [ADR-0002. 공통 응답 및 예외 처리](adr/0002-error-handling-strategy.md), [ADR-0003](adr/0003-electron-security-strategy.md), [시스템 아키텍처 설계서](architecture.md) |
+| 관련 실습   | Stage 02 / 실습 02-A, 02-B, 03, 04-A, 04-B, 05, 06-A~D, 07-A~F, 08-A~F, 09, 10                                                                                                                                                                 |
 
 ## 1. 목적 및 범위
 
@@ -78,16 +78,16 @@ src/main/
 
 ### 3.1. 상위 디렉터리별 책임
 
-| 경로 | 책임 | 배치하지 않을 코드 |
-|---|---|---|
-| index.ts | Main 진입점, Electron 생명주기 연결, 초기화 호출 | 상세 업무 로직, SQL, 윈도우 옵션 전체 |
-| bootstrap/ | 초기화 순서 조정, 의존성 구성, 초기화 실패 대응 연결 | 자산 지급 등 개별 업무의 규칙 |
-| windows/ | BrowserWindow 생성, 옵션, 표시 및 윈도우 관리 | DB 조회, 자산 관리 업무 |
-| ipc/ | 모듈별 IPC Handler 등록 및 중복 등록 방지 | 개별 업무 로직, 직접 SQL |
-| config/ | 실행 환경 및 앱 설정값 관리 | 업무 정책, 비밀정보 하드코딩 |
-| common/ | Main에서 재사용되는 오류 처리, 로깅, 공통 헬퍼 | 특정 업무에만 필요한 로직 |
-| infrastructure/ | 데이터베이스, 필요 시 외부 기술 연동 구현 | 업무 규칙, UI 처리 |
-| modules/ | 업무 기능별 Handler, Service, Repository, 내부 타입 | 윈도우 생성 및 앱 전체 초기화 |
+| 경로            | 책임                                                 | 배치하지 않을 코드                    |
+| --------------- | ---------------------------------------------------- | ------------------------------------- |
+| index.ts        | Main 진입점, Electron 생명주기 연결, 초기화 호출     | 상세 업무 로직, SQL, 윈도우 옵션 전체 |
+| bootstrap/      | 초기화 순서 조정, 의존성 구성, 초기화 실패 대응 연결 | 자산 지급 등 개별 업무의 규칙         |
+| windows/        | BrowserWindow 생성, 옵션, 표시 및 윈도우 관리        | DB 조회, 자산 관리 업무               |
+| ipc/            | 모듈별 IPC Handler 등록 및 중복 등록 방지            | 개별 업무 로직, 직접 SQL              |
+| config/         | 실행 환경 및 앱 설정값 관리                          | 업무 정책, 비밀정보 하드코딩          |
+| common/         | Main에서 재사용되는 오류 처리, 로깅, 공통 헬퍼       | 특정 업무에만 필요한 로직             |
+| infrastructure/ | 데이터베이스, 필요 시 외부 기술 연동 구현            | 업무 규칙, UI 처리                    |
+| modules/        | 업무 기능별 Handler, Service, Repository, 내부 타입  | 윈도우 생성 및 앱 전체 초기화         |
 
 ### 3.2. 초기화 분리
 
@@ -109,24 +109,24 @@ DB 초기화 또는 마이그레이션에 실패한 경우 정상 업무 화면�
 
 데이터베이스는 독립적인 Main 최상위 폴더로 두지 않고 infrastructure/database/에 배치한다. SQLite 연결 및 초기화, Drizzle 스키마와 마이그레이션 실행을 이 영역에서 관리한다. 업무별 실제 조회·저장 코드는 각 모듈의 repositories/에 위치한다.
 
-| 구성 요소 | 책임 |
-|---|---|
-| connection.ts | DB 연결 및 생명주기 |
-| schema/ | Drizzle 기반 스키마 및 관계 정의 |
-| migrate.ts | 마이그레이션 실행 진입점 (예시) |
+| 구성 요소     | 책임                             |
+| ------------- | -------------------------------- |
+| connection.ts | DB 연결 및 생명주기              |
+| schema/       | Drizzle 기반 스키마 및 관계 정의 |
+| migrate.ts    | 마이그레이션 실행 진입점 (예시)  |
 
 마이그레이션 SQL 산출물의 실제 위치 및 배포 포함 방식, DB 저장 경로, 연결 드라이버, 트랜잭션 전달 방식은 데이터베이스 설계에서 확정한다. 파일 시스템·Excel·PowerShell 연동 등의 인프라 기능도 필요한 시점에 추가한다. infrastructure로 분리한다고 해서 기술 독립성이 자동으로 확보되는 것은 아니다.
 
 ## 4. 핵심 업무 모듈
 
-| 모듈 | 주요 책임 |
-|---|---|
-| assets | 자산 등록·수정·조회, 하드웨어 및 시스템 정보, 부품 추가·제거·교체, 현재 상태, 폐기 |
-| departments | 부서 등록·수정·조회, 조직 계층, 계층 내 정렬, 삭제 또는 비활성화 |
-| employees | 직원 등록·수정·조회, 소속 부서 변경, 재직 상태 및 퇴사 처리 |
-| assignments | 자산 지급·반납, 현재 지급 현황 및 지급·반납 이력 조회 |
-| maintenance | 수리, 점검, 부품 교체, 포맷·초기화 등의 작업 이력과 결과 관리 |
-| software | 자산별 소프트웨어 설치 현황, 보유 라이선스 및 할당·만료 정보 관리 |
+| 모듈        | 주요 책임                                                                          |
+| ----------- | ---------------------------------------------------------------------------------- |
+| assets      | 자산 등록·수정·조회, 하드웨어 및 시스템 정보, 부품 추가·제거·교체, 현재 상태, 폐기 |
+| departments | 부서 등록·수정·조회, 조직 계층, 계층 내 정렬, 삭제 또는 비활성화                   |
+| employees   | 직원 등록·수정·조회, 소속 부서 변경, 재직 상태 및 퇴사 처리                        |
+| assignments | 자산 지급·반납, 현재 지급 현황 및 지급·반납 이력 조회                              |
+| maintenance | 수리, 점검, 부품 교체, 포맷·초기화 등의 작업 이력과 결과 관리                      |
+| software    | 자산별 소프트웨어 설치 현황, 보유 라이선스 및 할당·만료 정보 관리                  |
 
 ### 4.1. 업무 경계
 
@@ -154,12 +154,12 @@ flowchart LR
 
 모듈 내부는 계층별 하위 디렉터리 구조(B안)를 사용한다.
 
-| 디렉터리 | 책임 | 의존성 |
-|---|---|---|
-| handlers/ | IPC 요청 수신, 경계 검증, Service 호출, 응답 전달 | 같은 모듈의 Service, 통신 계약 |
-| services/ | 업무 규칙, 처리 순서, 트랜잭션 단위 조정 | Repository, 필요한 모듈의 명시적 접근 경계 |
-| repositories/ | 조회·저장 및 DB 접근 로직 캡슐화 | infrastructure/database, 내부 타입 |
-| types/ | 해당 Main 업무 모듈 내부 전용 타입 정의 | 필요한 경우 공통 타입 |
+| 디렉터리      | 책임                                              | 의존성                                     |
+| ------------- | ------------------------------------------------- | ------------------------------------------ |
+| handlers/     | IPC 요청 수신, 경계 검증, Service 호출, 응답 전달 | 같은 모듈의 Service, 통신 계약             |
+| services/     | 업무 규칙, 처리 순서, 트랜잭션 단위 조정          | Repository, 필요한 모듈의 명시적 접근 경계 |
+| repositories/ | 조회·저장 및 DB 접근 로직 캡슐화                  | infrastructure/database, 내부 타입         |
+| types/        | 해당 Main 업무 모듈 내부 전용 타입 정의           | 필요한 경우 공통 타입                      |
 
 Preload와 Renderer도 사용하는 요청·응답 계약은 Shared 영역에 배치하며 상세 규격은 실습 02-07에서 결정한다. Main 내부 전용 타입과 분리한다.
 
@@ -212,32 +212,32 @@ src/preload/
     └── software.api.ts
 ```
 
-| 영역 | 책임 |
-|---|---|
-| index.ts | 업무별 API 객체 통합 및 contextBridge를 통한 window.api 노출 |
-| index.d.ts | Renderer의 Window.api 타입 선언 및 정적 타입 검사 지원 |
-| apis/ | 업무 기능별 명시적인 IPC 호출 함수 구성 |
-| app.api.ts | 앱 버전 등 애플리케이션 수준 API |
-| asset.api.ts | 자산 관리 API |
-| department.api.ts | 부서 관리 API |
-| employee.api.ts | 직원 관리 API |
-| assignment.api.ts | 지급·반납 API |
-| maintenance.api.ts | 유지보수 API |
-| software.api.ts | 소프트웨어 및 라이선스 API |
+| 영역               | 책임                                                         |
+| ------------------ | ------------------------------------------------------------ |
+| index.ts           | 업무별 API 객체 통합 및 contextBridge를 통한 window.api 노출 |
+| index.d.ts         | Renderer의 Window.api 타입 선언 및 정적 타입 검사 지원       |
+| apis/              | 업무 기능별 명시적인 IPC 호출 함수 구성                      |
+| app.api.ts         | 앱 버전 등 애플리케이션 수준 API                             |
+| asset.api.ts       | 자산 관리 API                                                |
+| department.api.ts  | 부서 관리 API                                                |
+| employee.api.ts    | 직원 관리 API                                                |
+| assignment.api.ts  | 지급·반납 API                                                |
+| maintenance.api.ts | 유지보수 API                                                 |
+| software.api.ts    | 소프트웨어 및 라이선스 API                                   |
 
 Preload는 통신 경계이므로 Main과 같은 Handler, Service, Repository 계층을 만들지 않는다. 업무 처리 및 데이터베이스 접근은 Main에 유지한다. index.d.ts는 타입을 선언할 뿐 실제 API 노출은 index.ts에서 수행한다.
 
 ### 7.3. 공개 API 네임스페이스
 
-| 그룹 | 담당 범위 | 호출 형태 예시 |
-|---|---|---|
-| app | 앱 공통 정보 | window.api.app.getVersion(), window.api.app.getInfo() |
-| assets | 자산 관리 | window.api.assets.getAll() |
-| departments | 부서 관리 | window.api.departments.getAll() |
-| employees | 직원 관리 | window.api.employees.resign(...) |
-| assignments | 지급·반납 | window.api.assignments.assign(...) |
-| maintenance | 유지보수 이력 | window.api.maintenance.getAll() |
-| software | 설치 현황 및 라이선스 | window.api.software.getLicenses() |
+| 그룹        | 담당 범위             | 호출 형태 예시                                        |
+| ----------- | --------------------- | ----------------------------------------------------- |
+| app         | 앱 공통 정보          | window.api.app.getVersion(), window.api.app.getInfo() |
+| assets      | 자산 관리             | window.api.assets.getAll()                            |
+| departments | 부서 관리             | window.api.departments.getAll()                       |
+| employees   | 직원 관리             | window.api.employees.resign(...)                      |
+| assignments | 지급·반납             | window.api.assignments.assign(...)                    |
+| maintenance | 유지보수 이력         | window.api.maintenance.getAll()                       |
+| software    | 설치 현황 및 라이선스 | window.api.software.getLicenses()                     |
 
 app의 getVersion() 및 getInfo()는 구현된 계약이며, 기타 업무 메서드명과 인자는 구조를 설명하기 위한 예시이다. 실제 업무 계약은 기능 상세 설계에서 정의한다. 기존 평면형 getAppVersion()의 네임스페이스 변경은 실습 02-07에서 수행하였다. 초기 Main 구조 리팩토링은 실습 02-08에서 수행하였다.
 
@@ -324,25 +324,25 @@ src/renderer/src/
 
 각 업무 Feature에 필요한 pages, components, hooks, types 하위 디렉터리를 생성한다. 파일과 디렉터리는 필요한 시점에만 추가한다. 최상위 assets/는 이미지 또는 폰트 등 정적 리소스이며 features/assets/는 자산 관리 업무로 구별한다. 대시보드 및 기타 지원 화면은 후속 상세 설계에서 필요한 단위로 추가한다.
 
-| 경로 | 책임 |
-|---|---|
-| main.tsx | React 애플리케이션 진입점 및 렌더링 초기화 |
-| App.tsx | 애플리케이션 최상위 구성 및 공통 Provider 연결 |
-| router/ | 화면 경로 및 레이아웃 연결 |
-| layouts/ | Sidebar, Header 등 공통 화면 뼈대 |
-| components/ui/ | 버튼, 입력, 다이얼로그 등의 기본 UI |
-| components/common/ | DataTable, PageHeader, ConfirmDialog 등 업무 독립적 복합 UI |
-| features/{업무}/pages/ | 해당 업무 화면 구성 및 사용자 흐름 |
-| features/{업무}/components/ | 업무 전용 테이블, 필터, 폼 등의 UI |
-| features/{업무}/hooks/ | 업무별 조회·변경 호출과 UI 데이터 처리 |
-| features/{업무}/types/ | 업무별 화면 및 폼 전용 타입 |
-| hooks/ | 여러 화면이 재사용하는 업무 독립적 React 로직 |
-| stores/ | 공유가 필요한 전역 UI 상태 |
-| types/ | Renderer에서만 사용하는 공통 타입 |
-| utils/ | 업무 독립적 포맷팅 등 순수 헬퍼 |
-| constants/ | Renderer 전용 공통 상수 |
-| assets/ | 이미지, 폰트 등 정적 리소스 |
-| styles/ | 전역 CSS 및 테마 |
+| 경로                        | 책임                                                        |
+| --------------------------- | ----------------------------------------------------------- |
+| main.tsx                    | React 애플리케이션 진입점 및 렌더링 초기화                  |
+| App.tsx                     | 애플리케이션 최상위 구성 및 공통 Provider 연결              |
+| router/                     | 화면 경로 및 레이아웃 연결                                  |
+| layouts/                    | Sidebar, Header 등 공통 화면 뼈대                           |
+| components/ui/              | 버튼, 입력, 다이얼로그 등의 기본 UI                         |
+| components/common/          | DataTable, PageHeader, ConfirmDialog 등 업무 독립적 복합 UI |
+| features/{업무}/pages/      | 해당 업무 화면 구성 및 사용자 흐름                          |
+| features/{업무}/components/ | 업무 전용 테이블, 필터, 폼 등의 UI                          |
+| features/{업무}/hooks/      | 업무별 조회·변경 호출과 UI 데이터 처리                      |
+| features/{업무}/types/      | 업무별 화면 및 폼 전용 타입                                 |
+| hooks/                      | 여러 화면이 재사용하는 업무 독립적 React 로직               |
+| stores/                     | 공유가 필요한 전역 UI 상태                                  |
+| types/                      | Renderer에서만 사용하는 공통 타입                           |
+| utils/                      | 업무 독립적 포맷팅 등 순수 헬퍼                             |
+| constants/                  | Renderer 전용 공통 상수                                     |
+| assets/                     | 이미지, 폰트 등 정적 리소스                                 |
+| styles/                     | 전역 CSS 및 테마                                            |
 
 ### 8.3. 화면 구성과 컴포넌트 재사용
 
@@ -386,14 +386,14 @@ Renderer의 폼 검증은 사용자 입력 편의를 위한 것으로, Main의 �
 
 ### 8.5. 상태 관리 방향
 
-| 상태 분류 | 예시 | 관리 방향 |
-|---|---|---|
-| 지역 UI 상태 | 다이얼로그 표시, 선택 행 | 컴포넌트 상태(useState 등) |
-| 폼 상태 | 자산 등록·수정 입력값 | 화면 또는 폼 단위 상태, React Hook Form 도입 검토 |
-| 비동기 조회 상태 | 자산 목록, 조회 오류, 로딩 | Hook 중심 관리, TanStack Query 도입 검토 |
-| 전역 UI 상태 | 테마, 사이드바 표시 | 필요한 범위만 공유, Zustand 도입 검토 |
-| 탐색 상태 | 현재 페이지, 화면 식별자 | Router에서 관리, React Router 도입 검토 |
-| 영속 업무 데이터 | 자산, 직원, 지급 이력 | Main Process 및 SQLite를 원본으로 유지 |
+| 상태 분류        | 예시                       | 관리 방향                                         |
+| ---------------- | -------------------------- | ------------------------------------------------- |
+| 지역 UI 상태     | 다이얼로그 표시, 선택 행   | 컴포넌트 상태(useState 등)                        |
+| 폼 상태          | 자산 등록·수정 입력값      | 화면 또는 폼 단위 상태, React Hook Form 도입 검토 |
+| 비동기 조회 상태 | 자산 목록, 조회 오류, 로딩 | Hook 중심 관리, TanStack Query 도입 검토          |
+| 전역 UI 상태     | 테마, 사이드바 표시        | 필요한 범위만 공유, Zustand 도입 검토             |
+| 탐색 상태        | 현재 페이지, 화면 식별자   | Router에서 관리, React Router 도입 검토           |
+| 영속 업무 데이터 | 자산, 직원, 지급 이력      | Main Process 및 SQLite를 원본으로 유지            |
 
 상태는 가능한 한 사용 영역 가까이에 두고, 실제로 공유가 필요한 상태만 전역화한다. 비동기 조회 데이터는 별도의 전역 Store에 중복 저장하지 않는 방향을 적용한다. 위 라이브러리는 검토 후보이며 아직 설치·도입을 확정하지 않는다. 라우팅 방식과 상태 관리 도구의 구체적인 선정은 후속 공통 개발환경 구축에서 진행한다.
 
@@ -459,23 +459,23 @@ src/shared/
 
 ### 9.3. 디렉터리별 책임
 
-| 경로 | 책임 |
-|---|---|
-| modules/{업무}/dtos/ | 업무별 IPC 요청·응답 데이터 구조 |
-| modules/{업무}/types/ | 해당 업무의 여러 프로세스가 공통으로 사용하는 상태, 식별자 등의 타입 |
-| modules/{업무}/constants/ | 업무별 상태 코드 및 공유 상수 |
-| modules/{업무}/contracts/ | 업무별 공개 API의 메서드 및 입력·출력 타입 선언 |
-| ipc/channels.ts | 허용된 IPC 채널명 및 그룹의 단일 정의 위치 |
-| ipc/api.contract.ts | 업무별 계약과 앱 수준 API를 합친 전체 window.api 계약 |
-| ipc/ipc.types.ts | ApiResult<T> 등 공통 응답 규격 |
-| ipc/ipc-result.ts | success 및 failure 응답 생성 헬퍼 |
-| ipc/contracts/ | 앱 수준 API 계약 |
-| dtos/ | 앱 수준 요청·응답 DTO |
-| types/ | 업무에 독립적인 프로세스 간 공통 타입 |
-| constants/ | 여러 업무에서 동일한 의미로 쓰는 공통 상수 |
-| errors/ | 공통 오류 코드 및 안전한 오류 응답 타입 |
-| schemas/ | 실행 환경에 독립적인 범용 데이터 검증 규격 |
-| utils/ | 실행 환경에 독립적이며 실제 공유가 필요한 순수 함수 |
+| 경로                      | 책임                                                                 |
+| ------------------------- | -------------------------------------------------------------------- |
+| modules/{업무}/dtos/      | 업무별 IPC 요청·응답 데이터 구조                                     |
+| modules/{업무}/types/     | 해당 업무의 여러 프로세스가 공통으로 사용하는 상태, 식별자 등의 타입 |
+| modules/{업무}/constants/ | 업무별 상태 코드 및 공유 상수                                        |
+| modules/{업무}/contracts/ | 업무별 공개 API의 메서드 및 입력·출력 타입 선언                      |
+| ipc/channels.ts           | 허용된 IPC 채널명 및 그룹의 단일 정의 위치                           |
+| ipc/api.contract.ts       | 업무별 계약과 앱 수준 API를 합친 전체 window.api 계약                |
+| ipc/ipc.types.ts          | ApiResult<T> 등 공통 응답 규격                                       |
+| ipc/ipc-result.ts         | success 및 failure 응답 생성 헬퍼                                    |
+| ipc/contracts/            | 앱 수준 API 계약                                                     |
+| dtos/                     | 앱 수준 요청·응답 DTO                                                |
+| types/                    | 업무에 독립적인 프로세스 간 공통 타입                                |
+| constants/                | 여러 업무에서 동일한 의미로 쓰는 공통 상수                           |
+| errors/                   | 공통 오류 코드 및 안전한 오류 응답 타입                              |
+| schemas/                  | 실행 환경에 독립적인 범용 데이터 검증 규격                           |
+| utils/                    | 실행 환경에 독립적이며 실제 공유가 필요한 순수 함수                  |
 
 업무별 계약이 공통 IPC 계약에 포함될 때 같은 API 메서드의 요청·응답 타입을 중복 정의하지 않는다. 앱 버전 등 업무 모듈에 속하지 않는 API는 공통 IPC 영역에서 정의하는 것을 기본 방향으로 한다.
 
@@ -500,15 +500,15 @@ flowchart TD
 
 ### 9.5. 공유 타입과 내부 타입의 경계
 
-| 타입 예시 | 관리 영역 | 이유 |
-|---|---|---|
-| CreateAssetRequest | Shared의 assets/dtos/ | 프로세스 간 요청 계약 |
-| CreateAssetResponse | Shared의 assets/dtos/ | 프로세스 간 응답 계약 |
-| AssetStatus | Shared의 assets/types/ 또는 상수에서 파생 | 여러 프로세스에서 공통 상태 표현 |
-| AssetAPI | Shared의 assets/contracts/ | 업무별 공개 API 규격 |
-| AssetDatabaseRow | Main의 내부 데이터 접근 영역 | DB 스키마에 종속되는 내부 타입 |
-| AssetFormState | Renderer의 assets/types/ | 화면 전용 입력 상태 |
-| AssetTableColumn | Renderer 내부 | 화면 표시 전용 타입 |
+| 타입 예시           | 관리 영역                                 | 이유                             |
+| ------------------- | ----------------------------------------- | -------------------------------- |
+| CreateAssetRequest  | Shared의 assets/dtos/                     | 프로세스 간 요청 계약            |
+| CreateAssetResponse | Shared의 assets/dtos/                     | 프로세스 간 응답 계약            |
+| AssetStatus         | Shared의 assets/types/ 또는 상수에서 파생 | 여러 프로세스에서 공통 상태 표현 |
+| AssetAPI            | Shared의 assets/contracts/                | 업무별 공개 API 규격             |
+| AssetDatabaseRow    | Main의 내부 데이터 접근 영역              | DB 스키마에 종속되는 내부 타입   |
+| AssetFormState      | Renderer의 assets/types/                  | 화면 전용 입력 상태              |
+| AssetTableColumn    | Renderer 내부                             | 화면 표시 전용 타입              |
 
 타입 정의를 공유한다고 해서 자동으로 값의 런타임 검증이 이루어지지는 않는다. Main의 IPC 경계에서는 요청을 별도로 검증하며, 업무 규칙과 데이터 무결성을 최종 판단한다. DTO는 프로세스 간 전송 가능한 데이터 형태를 우선하고 SQL 결과, DB 객체, 시스템 핸들, Electron 이벤트 객체 또는 UI 상태를 직접 노출하지 않는다. 업무별 상세 필드는 후속 설계에서 확정하며 공통 응답·오류 형식은 실습 02-09에서 확정하였다.
 
@@ -536,12 +536,12 @@ flowchart TD
 
 복잡한 상대 경로 대신 프로세스별 경로 별칭을 사용하여 코드 가독성과 유지보수성을 높인다. 각 프로세스는 자신의 내부 코드와 Shared 영역을 참조하는 것을 원칙으로 한다.
 
-| Alias | 실제 경로 | Main | Preload | Renderer |
-|---|---|:---:|:---:|:---:|
-| @main | src/main/ | O | X | X |
-| @preload | src/preload/ | X | O | X |
-| @renderer | src/renderer/src/ | X | X | O |
-| @shared | src/shared/ | O | O | O |
+| Alias     | 실제 경로         | Main | Preload | Renderer |
+| --------- | ----------------- | :--: | :-----: | :------: |
+| @main     | src/main/         |  O   |    X    |    X     |
+| @preload  | src/preload/      |  X   |    O    |    X     |
+| @renderer | src/renderer/src/ |  X   |    X    |    O     |
+| @shared   | src/shared/       |  O   |    O    |    O     |
 
 위 표는 의도된 사용 및 Vite 별칭 적용 범위이다. Main과 Preload는 동일한 tsconfig.node.json을 사용하기 때문에 TypeScript 설정만으로 두 영역의 별칭 사용을 분리할 수 없다. Alias는 보안 경계가 아니며 상대 경로 import를 차단하지 않는다. 엄격한 의존성 검사는 필요 시 ESLint 등의 별도 규칙으로 검토한다.
 
@@ -549,10 +549,10 @@ flowchart TD
 
 최상위 tsconfig.json의 프로젝트 참조는 변경하지 않는다. 기존 Node 및 Web 프로젝트 설정을 유지하면서 paths와 include를 확장한다.
 
-| 설정 파일 | paths 매핑 | include 추가 |
-|---|---|---|
-| tsconfig.node.json | @main/* → ./src/main/*, @preload/* → ./src/preload/*, @shared/* → ./src/shared/* | src/shared/**/* |
-| tsconfig.web.json | @renderer/* → ./src/renderer/src/*, @shared/* → ./src/shared/* | src/shared/**/* |
+| 설정 파일          | paths 매핑                                                                       | include 추가    |
+| ------------------ | -------------------------------------------------------------------------------- | --------------- |
+| tsconfig.node.json | @main/* → ./src/main/_, @preload/_ → ./src/preload/_, @shared/_ → ./src/shared/* | src/shared/**/* |
+| tsconfig.web.json  | @renderer/* → ./src/renderer/src/_, @shared/_ → ./src/shared/*                   | src/shared/**/* |
 
 기존 extends, composite, types, jsx 및 include 항목을 유지한다. 별도의 baseUrl은 추가하지 않는다. 구체적인 설정은 사용자가 제출하고 타입 검사를 통과한 구성과 동일하다.
 
@@ -604,12 +604,12 @@ export default defineConfig({
 import { APP_NAME } from '@shared/constants/app.constants'
 ```
 
-| 검증 항목 | 검증 결과 |
-|---|---|
-| npm run typecheck (Node 및 Web) | 사용자 정상 완료 보고 |
-| npm run dev | 사용자 정상 실행 보고 |
-| Main에서 APP_NAME 참조 및 터미널 출력 | 사용자 정상 동작 보고 |
-| Preload의 window.api.appName 참조 | 사용자 정상 동작 보고 |
+| 검증 항목                               | 검증 결과             |
+| --------------------------------------- | --------------------- |
+| npm run typecheck (Node 및 Web)         | 사용자 정상 완료 보고 |
+| npm run dev                             | 사용자 정상 실행 보고 |
+| Main에서 APP_NAME 참조 및 터미널 출력   | 사용자 정상 동작 보고 |
+| Preload의 window.api.appName 참조       | 사용자 정상 동작 보고 |
 | Renderer에서 APP_NAME 참조 및 화면 표시 | 사용자 정상 동작 보고 |
 
 검증 결과는 사용자 로컬 환경의 보고를 바탕으로 기록하였다. 최종 수정 소스 전문과 실행 로그는 직접 확인하지 않았다. @main, @preload, @renderer의 실제 신규 import 동작 및 프로덕션 빌드는 이번 공통 모듈 검증 범위가 아니므로 실습 02-08에서 추가 확인하였다(12절 참조).
@@ -652,10 +652,10 @@ src/
 
 ### 11.3. 구현된 계약
 
-| 채널 | 공개 API | 반환 타입 |
-|---|---|---|
-| app:getVersion | window.api.app.getVersion() | Promise<ApiResult<string>> |
-| app:getInfo | window.api.app.getInfo() | Promise<ApiResult<AppInfoResponse>> |
+| 채널           | 공개 API                    | 반환 타입                           |
+| -------------- | --------------------------- | ----------------------------------- |
+| app:getVersion | window.api.app.getVersion() | Promise<ApiResult<string>>          |
+| app:getInfo    | window.api.app.getInfo()    | Promise<ApiResult<AppInfoResponse>> |
 
 AppInfoResponse는 name과 version 문자열 필드를 가지며, AppAPI는 두 조회 메서드를 정의한다. 최상위 API 인터페이스의 app 속성은 AppAPI 타입이다.
 
@@ -741,18 +741,18 @@ src/
 
 ### 12.2. Main Process 책임 분리
 
-| 파일 | 구현 책임 |
-|---|---|
-| main/index.ts | app.whenReady(), activate, window-all-closed 및 초기화 호출 |
-| main/bootstrap/bootstrap.ts | App User Model ID 설정, IPC 중앙 등록, browser-window-created 이벤트 등록, 최초 윈도우 생성 |
-| main/windows/main-window.ts | BrowserWindow 설정, 화면 표시, 외부 링크 처리, 개발·프로덕션 화면 로딩 |
-| main/ipc/register-handlers.ts | 개별 Handler 등록 함수 중앙 연결 |
-| main/ipc/handlers/app.handler.ts | app:getVersion 및 app:getInfo 등록, wrapper 적용 |
-| main/ipc/wrappers/ipc-handler.wrapper.ts | 발신자 검증 및 처리 결과·예외를 ApiResult로 통합 |
-| main/config/security.config.ts | HTTPS Origin 허용 목록 |
-| main/common/security/external-url.validator.ts | 외부 URL 허용 여부 검증 |
-| main/common/security/ipc-sender.validator.ts | 신뢰 대상 등록, URL·Frame·Origin 검증 |
-| main/common/errors/ | AppError 및 handleError 구현 |
+| 파일                                           | 구현 책임                                                                                   |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| main/index.ts                                  | app.whenReady(), activate, window-all-closed 및 초기화 호출                                 |
+| main/bootstrap/bootstrap.ts                    | App User Model ID 설정, IPC 중앙 등록, browser-window-created 이벤트 등록, 최초 윈도우 생성 |
+| main/windows/main-window.ts                    | BrowserWindow 설정, 화면 표시, 외부 링크 처리, 개발·프로덕션 화면 로딩                      |
+| main/ipc/register-handlers.ts                  | 개별 Handler 등록 함수 중앙 연결                                                            |
+| main/ipc/handlers/app.handler.ts               | app:getVersion 및 app:getInfo 등록, wrapper 적용                                            |
+| main/ipc/wrappers/ipc-handler.wrapper.ts       | 발신자 검증 및 처리 결과·예외를 ApiResult로 통합                                            |
+| main/config/security.config.ts                 | HTTPS Origin 허용 목록                                                                      |
+| main/common/security/external-url.validator.ts | 외부 URL 허용 여부 검증                                                                     |
+| main/common/security/ipc-sender.validator.ts   | 신뢰 대상 등록, URL·Frame·Origin 검증                                                       |
+| main/common/errors/                            | AppError 및 handleError 구현                                                                |
 
 ```mermaid
 flowchart TD
@@ -788,45 +788,45 @@ ADR-0002에서 Main 내부 예외 + IPC 경계 Result 변환(C안)을 채택하�
 
 ### 12.4. 검증 결과
 
-| 검증 항목 | 검증 방식 | 결과 |
-|---|---|---|
-| Main 초기화 및 기존 IPC | npm run dev, 공개 API 호출 | 정상 (사용자 보고) |
-| Renderer 이름·버전 표시 | 개발 및 빌드 결과 화면 | 정상 (사용자 보고) |
-| 프로세스별 Alias | @main, @preload, @renderer, @shared 실제 import | 정상 (사용자 보고) |
-| 정적 타입 검사 | npm run typecheck | 완료 (사용자 보고) |
-| 코드 규칙 검사 | npm run lint | 완료 (사용자 보고) |
-| 프로덕션 번들 | npx electron-vite build | 완료 (사용자 보고) |
-| 빌드 결과 미리보기 | npm run start | 정상 (사용자 보고) |
+| 검증 항목               | 검증 방식                                       | 결과               |
+| ----------------------- | ----------------------------------------------- | ------------------ |
+| Main 초기화 및 기존 IPC | npm run dev, 공개 API 호출                      | 정상 (사용자 보고) |
+| Renderer 이름·버전 표시 | 개발 및 빌드 결과 화면                          | 정상 (사용자 보고) |
+| 프로세스별 Alias        | @main, @preload, @renderer, @shared 실제 import | 정상 (사용자 보고) |
+| 정적 타입 검사          | npm run typecheck                               | 완료 (사용자 보고) |
+| 코드 규칙 검사          | npm run lint                                    | 완료 (사용자 보고) |
+| 프로덕션 번들           | npx electron-vite build                         | 완료 (사용자 보고) |
+| 빌드 결과 미리보기      | npm run start                                   | 정상 (사용자 보고) |
 
 기존 기능을 유지하면서 책임 분리를 완료하였다. 위 검증은 사용자 로컬 환경의 완료 보고를 근거로 기록하며, 최종 소스 전문이나 실행 로그 및 출력 파일을 별도로 확인한 것은 아니다. Windows 설치 파일 생성·설치·배포 검증은 이번 범위에 포함되지 않는다.
 
 ## 13. 후속 설계 및 반영 계획
 
-| 단계 | 내용 | 상태 |
-|---|---|---|
-| 02-02-A | 핵심 업무 모듈 및 경계 정의 | 설계 완료 |
-| 02-02-B | Main Process 구조 및 모듈 내부 계층 정의 | 설계 완료 |
-| 02-03 | Preload 상세 구조 | 설계 완료 |
-| 02-04 | Renderer 상세 구조 | 설계 완료 |
-| 02-05 | Shared 상세 구조 | 설계 완료 |
-| 02-06 | Path Alias | 설정 및 @shared 개발 환경 검증 완료 (사용자 보고) |
-| 02-07 | 공통 타입 및 IPC 채널 설계 | 기본 API 계약 구현 및 사용자 검증 완료 |
-| 02-08 | 기존 코드 리팩토링 및 구조 반영 검증 | 완료 (사용자 보고) |
-| 02-09 | 공통 오류 처리 설계 | 구현·사용자 검증 완료 |
-| 02-10 | 최종 아키텍처 검토, 보안 정책 구현 | 코드 검토·사용자 검증 완료, Git 반영 대기 |
+| 단계    | 내용                                     | 상태                                              |
+| ------- | ---------------------------------------- | ------------------------------------------------- |
+| 02-02-A | 핵심 업무 모듈 및 경계 정의              | 설계 완료                                         |
+| 02-02-B | Main Process 구조 및 모듈 내부 계층 정의 | 설계 완료                                         |
+| 02-03   | Preload 상세 구조                        | 설계 완료                                         |
+| 02-04   | Renderer 상세 구조                       | 설계 완료                                         |
+| 02-05   | Shared 상세 구조                         | 설계 완료                                         |
+| 02-06   | Path Alias                               | 설정 및 @shared 개발 환경 검증 완료 (사용자 보고) |
+| 02-07   | 공통 타입 및 IPC 채널 설계               | 기본 API 계약 구현 및 사용자 검증 완료            |
+| 02-08   | 기존 코드 리팩토링 및 구조 반영 검증     | 완료 (사용자 보고)                                |
+| 02-09   | 공통 오류 처리 설계                      | 구현·사용자 검증 완료                             |
+| 02-10   | 최종 아키텍처 검토, 보안 정책 구현       | 코드 검토·사용자 검증 완료, Git 반영 대기         |
 
 본 문서에서 구체화한 상위 디렉터리 및 예시 파일명은 설계 기준으로 제안한 것이다. 확정된 6개 업무 모듈, 모듈 내부 계층별 구조, bootstrap 분리, infrastructure/database 배치 및 Preload의 업무별 네임스페이스·API 파일 분리, Renderer의 기능 중심 구조·Feature 내부 Pages·Hook 직접 호출·공통 UI 분리, Shared의 업무 중심 구조·중앙 IPC 영역·역할별 하위 디렉터리 및 Path Alias 정책과 구분하여 변경 가능성을 남긴다. Path Alias 설정 및 @shared 검증은 사용자 로컬 환경에서 수행했다고 보고되었다. 기본 IPC 계약 및 타입 검증도 사용자 로컬 환경에서 완료했다고 보고되었다. 초기 구조 리팩토링 및 프로덕션 번들·미리보기 검증은 사용자 로컬 환경에서 완료했다고 보고되었다. 공통 오류 처리의 정상 응답, 업무 예외, 시스템 예외, IPC 통신 오류 및 정상 코드 복구는 사용자 보고 기준으로 확인하였다. 최종 명령별 로그는 직접 확인하지 않았다. 실습 02-10에서 사용자 제출 tree 및 import 목록을 검토하였으며, 이후 보안 관련 파일 추가 구조는 부분 코드와 완료 보고에 근거한다. 최종 전체 파일 및 명령 로그는 직접 점검하지 않았다. 보안 검증은 ADR-0003 참조. 업무별 상세 IPC 계약, Windows 설치 파일 검증 및 이번 문서의 Git 커밋은 아직 확인하지 않았다.
 
 ## 14. 변경 이력
 
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
+| 버전   | 날짜       | 변경 내용                                                                                   |
+| ------ | ---------- | ------------------------------------------------------------------------------------------- |
 | v0.1.0 | 2026-12-18 | 핵심 업무 모듈 및 Main Process 구조 설계 기록. bootstrap 분리, infrastructure/database 배치 |
-| v0.2.0 | 2026-12-18 | Preload의 업무별 API 네임스페이스, 파일 구조, 책임 및 보안 경계 추가 |
-| v0.3.0 | 2026-12-18 | Renderer 기능 중심 구조, 화면 배치, 데이터 접근, 공통 UI 및 상태 관리 방향 추가 |
-| v0.4.0 | 2026-12-18 | Shared 업무별 데이터 계약 및 중앙 IPC 통신 영역, 프로세스 간 타입·의존성 원칙 추가 |
-| v0.5.0 | 2026-12-18 | 프로세스별 Path Alias 정책, TypeScript·electron-vite 설정 및 @shared 검증 결과 추가 |
-| v0.6.0 | 2026-12-18 | 기본 IPC 채널·DTO·API 계약 및 타입 연동 설계, 사용자 검증 결과 추가 |
-| v0.7.0 | 2026-12-21 | 초기 코드 리팩토링 실구조, 책임 분리 및 Alias·정적 검사·프로덕션 번들 검증 결과 추가 |
+| v0.2.0 | 2026-12-18 | Preload의 업무별 API 네임스페이스, 파일 구조, 책임 및 보안 경계 추가                        |
+| v0.3.0 | 2026-12-18 | Renderer 기능 중심 구조, 화면 배치, 데이터 접근, 공통 UI 및 상태 관리 방향 추가             |
+| v0.4.0 | 2026-12-18 | Shared 업무별 데이터 계약 및 중앙 IPC 통신 영역, 프로세스 간 타입·의존성 원칙 추가          |
+| v0.5.0 | 2026-12-18 | 프로세스별 Path Alias 정책, TypeScript·electron-vite 설정 및 @shared 검증 결과 추가         |
+| v0.6.0 | 2026-12-18 | 기본 IPC 채널·DTO·API 계약 및 타입 연동 설계, 사용자 검증 결과 추가                         |
+| v0.7.0 | 2026-12-21 | 초기 코드 리팩토링 실구조, 책임 분리 및 Alias·정적 검사·프로덕션 번들 검증 결과 추가        |
 | v0.8.0 | 2026-12-21 | ADR-0002 공통 응답·예외 처리 결정, 공통 파일 구조, API 반환 타입 및 Renderer 상태 처리 반영 |
-| v1.0.0 | 2026-12-22 | Stage 02 기준선, 최종 구조 및 보안 파일·발신자 검증 반영 |
+| v1.0.0 | 2026-12-22 | Stage 02 기준선, 최종 구조 및 보안 파일·발신자 검증 반영                                    |

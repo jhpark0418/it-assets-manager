@@ -1,3 +1,4 @@
+// Schema v1.1: JSON detail fields stored as SQLite TEXT; TypeORM simple-json.
 // SQLite reference SQL is authoritative for partial/expression indexes.
 Project IT_Assets_Manager {
  database_type: 'SQLite'
@@ -76,10 +77,10 @@ Table asset_hardware {
  cpu text
  gpu text
  ram_gb integer
- ram_detail text
+ ram_detail text [note: 'Nullable JSON array; SQLite CHECK; TypeORM simple-json']
  ssd_gb integer
  hdd_gb integer
- storage_detail text
+ storage_detail text [note: 'Nullable JSON array; SQLite CHECK; TypeORM simple-json']
  os text
  ip_address text
  mac_address text
@@ -87,6 +88,8 @@ Table asset_hardware {
   `ram_gb IS NULL OR (typeof(ram_gb)='integer' AND ram_gb>=0)` [name: 'ck_asset_hardware_ram_gb']
   `ssd_gb IS NULL OR (typeof(ssd_gb)='integer' AND ssd_gb>=0)` [name: 'ck_asset_hardware_ssd_gb']
   `hdd_gb IS NULL OR (typeof(hdd_gb)='integer' AND hdd_gb>=0)` [name: 'ck_asset_hardware_hdd_gb']
+  `CASE WHEN ram_detail IS NULL THEN 1 WHEN json_valid(ram_detail) THEN json_type(ram_detail) = 'array' ELSE 0 END` [name: 'ck_asset_hardware_ram_detail']
+  `CASE WHEN storage_detail IS NULL THEN 1 WHEN json_valid(storage_detail) THEN json_type(storage_detail) = 'array' ELSE 0 END` [name: 'ck_asset_hardware_storage_detail']
  }
 }
 
@@ -206,8 +209,8 @@ Table maintenance_component_changes {
  maintenance_id integer [not null]
  component_type text [not null]
  change_type text [not null]
- before_detail text
- after_detail text
+ before_detail text [note: 'Nullable JSON object; SQLite CHECK; TypeORM simple-json']
+ after_detail text [note: 'Nullable JSON object; SQLite CHECK; TypeORM simple-json']
  note text
  indexes {
   maintenance_id [name: 'idx_maintenance_component_changes_maintenance_id']
@@ -215,7 +218,9 @@ Table maintenance_component_changes {
  checks {
   `component_type IN ('CPU','RAM','SSD','HDD','GPU','MOTHERBOARD','PSU','OTHER')` [name: 'ck_maintenance_component_changes_component']
   `change_type IN ('ADD','REMOVE','REPLACE')` [name: 'ck_maintenance_component_changes_change']
-  `(change_type='ADD' AND before_detail IS NULL AND after_detail IS NOT NULL AND trim(after_detail)<>'') OR (change_type='REMOVE' AND before_detail IS NOT NULL AND trim(before_detail)<>'' AND after_detail IS NULL) OR (change_type='REPLACE' AND before_detail IS NOT NULL AND trim(before_detail)<>'' AND after_detail IS NOT NULL AND trim(after_detail)<>'')` [name: 'ck_maintenance_component_changes_details']
+  `(change_type='ADD' AND before_detail IS NULL AND after_detail IS NOT NULL) OR (change_type='REMOVE' AND before_detail IS NOT NULL AND after_detail IS NULL) OR (change_type='REPLACE' AND before_detail IS NOT NULL AND after_detail IS NOT NULL)` [name: 'ck_maintenance_component_changes_details']
+  `CASE WHEN before_detail IS NULL THEN 1 WHEN json_valid(before_detail) THEN json_type(before_detail) = 'object' ELSE 0 END` [name: 'ck_maintenance_component_changes_before_detail']
+  `CASE WHEN after_detail IS NULL THEN 1 WHEN json_valid(after_detail) THEN json_type(after_detail) = 'object' ELSE 0 END` [name: 'ck_maintenance_component_changes_after_detail']
  }
 }
 
