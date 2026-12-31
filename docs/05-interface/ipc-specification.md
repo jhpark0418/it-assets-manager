@@ -1,20 +1,20 @@
 # IT Assets Manager — IPC 인터페이스 명세서
 
-| 항목        | 내용                                                                                                                                                                                                                                                                          |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 문서 ID     | IFC-001                                                                                                                                                                                                                                                                       |
-| 버전        | v0.4.0                                                                                                                                                                                                                                                                        |
-| 작성일      | 2026-12-18                                                                                                                                                                                                                                                                    |
-| 최종 갱신일 | 2026-12-22                                                                                                                                                                                                                                                                    |
-| 상태        | Stage 02 기준선 (기본 조회 API 및 발신자 검증, 업무 API 추가 예정)                                                                                                                                                                                                            |
-| 관련 실습   | Stage 02 / 실습 07-A~F, 08-A~F, 09, 10                                                                                                                                                                                                                                        |
-| 관련 문서   | [프로젝트 구조 설계서](../03-architecture/project-structure.md), [ADR-0001](../03-architecture/adr/0001-architecture-selection.md), [ADR-0002](../03-architecture/adr/0002-error-handling-strategy.md), [ADR-0003](../03-architecture/adr/0003-electron-security-strategy.md) |
+| 항목        | 내용                                                                                                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 문서 ID     | IFC-001                                                                                                                                                                                                                                                                                                                                    |
+| 버전        | v0.5.0                                                                                                                                                                                                                                                                                                                                     |
+| 작성일      | 2026-12-18                                                                                                                                                                                                                                                                                                                                 |
+| 최종 갱신일 | 2026-12-31                                                                                                                                                                                                                                                                                                                                 |
+| 상태        | Stage 04-01 기준선 (앱 조회/Renderer 오류 보고, 업무 API 추가 예정)                                                                                                                                                                                                                                                                        |
+| 관련 실습   | Stage 02 / 실습 07-A~F, 08-A~F, 09, 10; Stage 04 / 실습 04-01                                                                                                                                                                                                                                                                              |
+| 관련 문서   | [프로젝트 구조 설계서](../03-architecture/project-structure.md), [ADR-0001](../03-architecture/adr/0001-architecture-selection.md), [ADR-0002](../03-architecture/adr/0002-error-handling-strategy.md), [ADR-0003](../03-architecture/adr/0003-electron-security-strategy.md), [ADR-0004](../03-architecture/adr/0004-logging-strategy.md) |
 
 ## 1. 목적 및 범위
 
 본 문서는 Renderer, Preload, Main 사이의 IPC 채널 및 공개 API 계약을 일관되게 관리하기 위한 규칙과 현재 구현된 인터페이스를 정의한다.
 
-초기 버전에서는 앱 버전 및 앱 정보 조회 API 두 개를 기록한다. 자산, 부서, 직원, 지급·반납, 유지보수, 소프트웨어의 실제 업무 API는 상세 기능 설계 단계에서 추가한다. 공통 성공·실패 응답 형식 및 오류 코드 정책은 Stage 02 / 실습 09에서 확정하였다.
+현재 앱 버전 및 앱 정보 조회 API 두 개와 Renderer 오류 보고 API 한 개를 기록한다. 자산, 부서, 직원, 지급·반납, 유지보수, 소프트웨어의 실제 업무 API는 상세 기능 설계 단계에서 추가한다. 공통 성공·실패 응답 형식 및 오류 코드 정책은 Stage 02 / 실습 09에서 확정하였다.
 
 ## 2. 통신 구조
 
@@ -81,12 +81,13 @@ IPC 채널값은 Shared의 중앙 상수 객체 한 곳에서 정의한다. Main
 
 ## 5. 구현된 IPC 채널 목록
 
-| ID          | 상수                         | 채널명         | 공개 API                    | 요청 인자 | 응답 타입                           | 상태                     |
-| ----------- | ---------------------------- | -------------- | --------------------------- | --------- | ----------------------------------- | ------------------------ |
-| IPC-APP-001 | IPC_CHANNELS.APP.GET_VERSION | app:getVersion | window.api.app.getVersion() | 없음      | Promise<ApiResult<string>>          | 구현 및 사용자 검증 완료 |
-| IPC-APP-002 | IPC_CHANNELS.APP.GET_INFO    | app:getInfo    | window.api.app.getInfo()    | 없음      | Promise<ApiResult<AppInfoResponse>> | 구현 및 사용자 검증 완료 |
+| ID          | 상수                              | 채널명              | 공개 API                                | 요청 인자            | 응답 타입                           | 상태                     |
+| ----------- | --------------------------------- | ------------------- | --------------------------------------- | -------------------- | ----------------------------------- | ------------------------ |
+| IPC-APP-001 | IPC_CHANNELS.APP.GET_VERSION      | app:getVersion      | window.api.app.getVersion()             | 없음                 | Promise<ApiResult<string>>          | 구현 및 사용자 검증 완료 |
+| IPC-APP-002 | IPC_CHANNELS.APP.GET_INFO         | app:getInfo         | window.api.app.getInfo()                | 없음                 | Promise<ApiResult<AppInfoResponse>> | 구현 및 사용자 검증 완료 |
+| IPC-LOG-001 | IPC_CHANNELS.LOGGING.REPORT_ERROR | logging:reportError | window.api.logging.reportError(request) | RendererErrorRequest | Promise<ApiResult<void>>            | 구현 및 사용자 검증 완료 |
 
-두 채널 모두 요청-응답 방식(ipcRenderer.invoke 및 ipcMain.handle)을 사용한다. Main은 동기적으로 값을 반환할 수 있지만, Renderer에서 호출하는 API는 Promise로 응답한다.
+세 채널 모두 요청-응답 방식(ipcRenderer.invoke 및 ipcMain.handle)을 사용한다. Main은 동기적으로 값을 반환할 수 있지만, Renderer에서 호출하는 API는 Promise로 응답한다.
 
 ### 5.1. IPC-APP-001 앱 버전 조회
 
@@ -137,6 +138,28 @@ if (result.success) console.log(result.data)
 }
 ```
 
+### 5.3. IPC-LOG-001 Renderer 오류 보고
+
+- 목적: Renderer에서 분류된 오류를 Main의 Renderer Scope로 기록한다.
+- 요청: RendererErrorRequest 객체 1개; Main Handler의 수신 타입은 unknown이다.
+- 성공: `ApiResult<void>` (`{ success: true, data: undefined }`); 반환 데이터는 없으며 로그 파일의 영속성을 별도로 보증하지 않는다.
+- 실패: 미등록/불허 발신자는 `FORBIDDEN`, 유효하지 않은 요청은 `INVALID_INPUT` 및 `잘못된 오류 보고 요청입니다.`; 예상하지 못한 예외는 `INTERNAL_ERROR`.
+- 데이터 변경: 로그 기록만 수행하며 업무 DB를 변경하지 않는다.
+
+| 필드      | 필수 | 허용값                                                                  |
+| --------- | ---- | ----------------------------------------------------------------------- |
+| source    | O    | WINDOW_ERROR, UNHANDLED_REJECTION, REACT_ERROR_BOUNDARY                 |
+| errorType | O    | Error, TypeError, ReferenceError, RangeError, SyntaxError, UnknownError |
+
+```typescript
+const result = await window.api.logging.reportError({
+  source: 'WINDOW_ERROR',
+  errorType: 'TypeError'
+})
+```
+
+기록 예시: `[error] (Renderer) WINDOW_ERROR: TypeError`. 원본 메시지, Stack Trace 및 추가 요청 속성은 기록하지 않는다. Type Guard는 객체이며 두 필드가 허용 값인지 확인한다(추가 속성은 거부하지 않으나 로그에 사용하지 않음).
+
 ## 6. 통신 계약
 
 ### 6.1. 중앙 채널 상수
@@ -146,6 +169,9 @@ export const IPC_CHANNELS = {
   APP: {
     GET_VERSION: 'app:getVersion',
     GET_INFO: 'app:getInfo'
+  },
+  LOGGING: {
+    REPORT_ERROR: 'logging:reportError'
   }
 } as const
 ```
@@ -171,13 +197,25 @@ export interface AppAPI {
 }
 ```
 
+로깅 API 계약은 `shared/ipc/contracts/logging.api.contract.ts`에 정의한다.
+
+```typescript
+export interface LoggingAPI {
+  reportError(errorRequest: RendererErrorRequest): Promise<ApiResult<void>>
+}
+```
+
+`RendererErrorRequest` 및 허용 값 배열은 `shared/dtos/renderer-error.dto.ts`에 정의하며 5.3절의 필드 및 값과 동일하다.
+
 ### 6.4. 전체 API 계약
 
 ```typescript
 import type { AppAPI } from './contracts/app.api.contract'
+import type { LoggingAPI } from './contracts/logging.api.contract'
 
 export interface API {
   app: AppAPI
+  logging: LoggingAPI
 }
 ```
 
@@ -189,7 +227,8 @@ Preload의 appApi 객체는 AppAPI 타입을 적용한다. 각 메서드는 해�
 
 ```typescript
 const api: API = {
-  app: appApi
+  app: appApi,
+  logging: loggingApi
 }
 ```
 
@@ -254,9 +293,9 @@ export interface ApiError {
 
 ### 6.7. Handler 및 Renderer 처리 규칙
 
-- Main의 withIpcHandler는 IpcMainInvokeEvent를 전달받아 isTrustedIpcSender(event)를 먼저 검증한다. 실패하면 FORBIDDEN을 직접 반환하고 콜백을 실행하지 않는다. 성공 시 인자 없는 콜백의 T 또는 Promise<T>를 await하여 success(data)로 변환하며, catch에서 handleError(error)를 호출한다.
+- Main의 withIpcHandler는 IpcMainInvokeEvent를 전달받아 isTrustedIpcSender(event)를 먼저 검증한다. 실패하면 FORBIDDEN을 직접 반환하고 콜백을 실행하지 않는다. 성공 시 Generic Tuple Rest Parameter의 인자를 `handler(...args)`에 전달하고 T 또는 Promise<T>를 await하여 success(data)로 변환하며, catch에서 handleError(error)를 호출한다.
 - AppError는 오류 코드 및 사용자에게 제공 가능한 메시지로 변환한다. 원본 예외·스택·민감 정보를 IPC 응답에 포함하지 않는다.
-- 일반 오류는 console.error로 기록하고 INTERNAL_ERROR 실패 객체를 반환한다.
+- 일반 오류는 공통 Logger의 ErrorHandler Scope로 기록하고 INTERNAL_ERROR 실패 객체를 반환한다.
 - Preload의 invoke는 결과를 그대로 전달한다. IPC 통신 실패 등으로 reject된 경우 ApiFailure가 반환된 것은 아니다.
 - Renderer Hook은 초기 data=null, isLoading=true, error=null 상태를 관리하고 성공·실패 객체를 분기한다. Promise reject는 catch로 처리하여 'IPC 통신 오류가 발생했습니다.'를 표시하며 finally에서 isLoading을 false로 변경한다.
 
@@ -275,7 +314,7 @@ flowchart TD
   P -. "IPC reject" .-> X["Renderer: catch"]
 ```
 
-현재 wrapper는 IPC 이벤트 객체를 처리하지만 업무 요청 인자를 콜백에 전달하는 기능은 아직 지원하지 않는다. 향후 업무별 인자 전달과 런타임 검증을 별도 설계한다.
+Wrapper는 `<T, Args extends unknown[]>`로 반환값과 콜백 인자를 추론한다. 정적 타입은 실제 IPC 경계의 값 검증을 대체하지 않으며, Logging Handler는 unknown을 수신하여 Type Guard로 검증한다. 범용 Schema 검증 전략은 후속 단계에서 설계한다.
 
 ### 6.8. 발신자 검증 실패 응답
 
@@ -298,14 +337,14 @@ flowchart TD
 - ipcRenderer.invoke의 반환 타입이 Promise<any>인 경우, 인터페이스 선언만으로 채널과 실제 응답 사이의 타입 일치가 완전히 보장되지 않는다.
 - TypeScript 타입은 실제 런타임 값을 검증하지 않는다. 실습 02-10에서 발신자 검증을 추가하였으며, 업무 API 입력값 검증 및 필요 시 응답 검증은 후속 범위이다.
 - Renderer에는 허용된 업무 API만 공개하며 ipcRenderer 자체, 임의 채널 호출 기능 및 Electron 이벤트 객체를 직접 노출하지 않는다.
-- 실습 02-09에서 공통 응답 및 오류 코드 규칙을 확정하였다. 두 조회 API는 ApiResult<T>를 반환하며 원본 예외를 직접 전송하지 않는다.
+- 실습 02-09에서 공통 응답 및 오류 코드 규칙을 확정하였다. 두 조회 API 및 오류 보고 API는 ApiResult<T>를 반환하며 원본 예외를 직접 전송하지 않는다.
 
 ## 8. 리팩토링 적용 및 검증 결과
 
 ### 8.1. 등록 및 호출 흐름
 
 - 앱 준비 완료 후 index.ts가 bootstrap을 호출한다.
-- bootstrap은 registerIpcHandlers를 통해 registerAppHandlers를 한 번 호출한다.
+- bootstrap은 registerIpcHandlers를 통해 registerAppHandlers 및 registerLoggingHandlers를 한 번 호출한다.
 - app.handler.ts가 두 앱 조회 채널을 등록한다.
 - 윈도우 재생성 시 Handler를 반복 등록하지 않는다.
 - App.tsx는 useAppInfo의 data, isLoading, error를 통해 상태별 UI를 표시한다. Hook은 공개 API의 getInfo를 호출하고 성공·실패 객체와 IPC reject를 처리한다.
@@ -353,6 +392,25 @@ flowchart TD
 
 개별 테스트 실행 로그는 직접 확인하지 않았다. 발신자 검증은 업무 입력·권한 검증을 대체하지 않는다.
 
+### 8.5. 실습 04-01 로깅 및 IPC 인자 전달 검증
+
+| 추가 파일                                          | 책임                           |
+| -------------------------------------------------- | ------------------------------ |
+| `src/shared/dtos/renderer-error.dto.ts`            | 허용 값 및 요청 DTO            |
+| `src/shared/ipc/contracts/logging.api.contract.ts` | LoggingAPI 계약                |
+| `src/main/ipc/handlers/logging.handler.ts`         | 요청 검증 및 오류 보고 Handler |
+| `src/preload/apis/logging.api.ts`                  | REPORT_ERROR invoke            |
+
+| 검증 항목                                         | 결과                  |
+| ------------------------------------------------- | --------------------- |
+| 정상 오류 보고 및 파일 기록                       | 사용자 정상 동작 보고 |
+| 잘못된 source 및 INVALID_INPUT 응답               | 사용자 정상 동작 보고 |
+| 전역 JavaScript 오류·미처리 Promise 및 React 오류 | 사용자 완료 보고      |
+| Node/Web 타입 검사 및 ESLint                      | 직접 실행 종료 코드 0 |
+| 실제 운영 빌드, 로테이션 및 설치 실행             | 미검증                |
+
+Renderer는 오류 보고 호출 자체가 실패하거나 ApiFailure이면 고정 경고 메시지를 Console에 남긴다. 원본 오류 메시지 및 전체 요청 객체를 전달하지 않는다. 상세 정책은 ADR-0004를 참조한다.
+
 ## 9. 후속 설계
 
 - 업무 모듈별 IPC 인터페이스 및 요청·응답 필드
@@ -370,3 +428,4 @@ flowchart TD
 | v0.2.0 | 2026-12-21 | Main 중앙 등록·Bootstrap 및 Renderer Hook 적용, 변경 없는 IPC 계약과 리팩토링·빌드 검증 결과 기록 |
 | v0.3.0 | 2026-12-21 | ApiResult 공통 응답, 오류 코드, wrapper, Hook 처리 및 오류 시나리오 검증 반영                     |
 | v0.4.0 | 2026-12-22 | FORBIDDEN 및 IPC Sender 검증·테스트 결과 반영                                                     |
+| v0.5.0 | 2026-12-31 | Logging IPC, Generic Tuple 인자 전달 및 요청 검증 반영                                            |

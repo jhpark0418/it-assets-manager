@@ -1,20 +1,20 @@
 # IT Assets Manager — 프로젝트 구조 설계서
 
-| 항목        | 내용                                                                                                                                                                                                                                           |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 문서 ID     | ARC-002                                                                                                                                                                                                                                        |
-| 버전        | v1.0.0                                                                                                                                                                                                                                         |
-| 작성일      | 2026-12-18                                                                                                                                                                                                                                     |
-| 최종 갱신일 | 2026-12-22                                                                                                                                                                                                                                     |
-| 상태        | Stage 02 설계 기준선 (사용자 검증 완료, Git 반영 대기)                                                                                                                                                                                         |
-| 관련 문서   | [ADR-0001. 프로젝트 아키텍처 선택](adr/0001-architecture-selection.md), [ADR-0002. 공통 응답 및 예외 처리](adr/0002-error-handling-strategy.md), [ADR-0003](adr/0003-electron-security-strategy.md), [시스템 아키텍처 설계서](architecture.md) |
-| 관련 실습   | Stage 02 / 실습 02-A, 02-B, 03, 04-A, 04-B, 05, 06-A~D, 07-A~F, 08-A~F, 09, 10                                                                                                                                                                 |
+| 항목        | 내용                                                                                                                                                                                                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 문서 ID     | ARC-002                                                                                                                                                                                                                                                                                  |
+| 버전        | v1.1.0                                                                                                                                                                                                                                                                                   |
+| 작성일      | 2026-12-18                                                                                                                                                                                                                                                                               |
+| 최종 갱신일 | 2026-12-31                                                                                                                                                                                                                                                                               |
+| 상태        | Stage 04-01 구현 반영 / Git 반영 대기                                                                                                                                                                                                                                                    |
+| 관련 문서   | [ADR-0001. 프로젝트 아키텍처 선택](adr/0001-architecture-selection.md), [ADR-0002. 공통 응답 및 예외 처리](adr/0002-error-handling-strategy.md), [ADR-0003](adr/0003-electron-security-strategy.md), [시스템 아키텍처 설계서](architecture.md), [ADR-0004](adr/0004-logging-strategy.md) |
+| 관련 실습   | Stage 02, Stage 03, Stage 04 / 실습 04-01-A~D                                                                                                                                                                                                                                            |
 
 ## 1. 목적 및 범위
 
 본 문서는 ADR-0001에서 채택한 기능 중심 계층형 아키텍처를 실제 프로젝트의 디렉터리 및 코드 책임으로 구체화한다. 현재 버전은 Main Process의 업무 모듈, 계층 구조, 초기화, 인프라 배치 및 기본 의존성 원칙, Preload의 업무별 API 구조 및 보안 경계, Renderer의 기능 중심 구조와 UI·데이터 접근 책임, Shared의 업무별 데이터 계약과 중앙 통신 규격, TypeScript 및 electron-vite 경로 별칭 설정, 기본 IPC 채널과 API 계약 구현 및 초기 코드 리팩토링 결과 및 공통 응답·예외 처리 구조를 정의한다.
 
-현재 구현된 IPC 규격과 향후 채널 규칙은 [IPC 인터페이스 명세서](../05-interface/ipc-specification.md)에서 관리한다. 앞선 목표 구조는 장기 설계이며, 실제 구현 범위는 12절의 현재 소스 구조와 구분한다.
+현재 구현된 IPC 규격과 향후 채널 규칙은 [IPC 인터페이스 명세서](../05-interface/ipc-specification.md)에서 관리한다. 앞선 목표 구조는 장기 설계이며, Stage 02 당시 소스 구조는 12.1절, Stage 04-01 추가·변경 사항은 12.5절에서 구분한다.
 
 ## 2. 전체 소스코드 구조
 
@@ -107,7 +107,7 @@ DB 초기화 또는 마이그레이션에 실패한 경우 정상 업무 화면�
 
 ### 3.3. 인프라 구조
 
-데이터베이스는 독립적인 Main 최상위 폴더로 두지 않고 infrastructure/database/에 배치한다. SQLite 연결 및 초기화, Drizzle 스키마와 마이그레이션 실행을 이 영역에서 관리한다. 업무별 실제 조회·저장 코드는 각 모듈의 repositories/에 위치한다.
+Stage 02 당시 목표 구조는 infrastructure/database/였으나, Stage 03 실제 구현은 `src/main/infra/database/` 및 TypeORM 기반이다. 데이터베이스 연결·PRAGMA·마이그레이션·생명주기를 이 영역에서 관리하며 엔티티는 업무 모듈별 entities/에 배치한다. 아래 표는 당시 목표 구조로, 실제 파일 구조는 데이터베이스 설계서를 참조한다.
 
 | 구성 요소     | 책임                             |
 | ------------- | -------------------------------- |
@@ -523,7 +523,7 @@ flowchart TD
 ### 9.7. 의존성 및 유지보수 원칙
 
 - Main, Preload, Renderer는 Shared를 참조할 수 있으나 Shared는 세 프로세스 내부 모듈에 역으로 의존하지 않는다.
-- Electron, Node.js 전용 파일 시스템, Drizzle ORM 및 SQLite, React UI 등 실행 환경 또는 구현에 종속된 코드를 Shared에 배치하지 않는다.
+- Electron, Node.js 전용 파일 시스템, TypeORM 및 SQLite, React UI 등 실행 환경 또는 구현에 종속된 코드를 Shared에 배치하지 않는다.
 - 공유 검증 코드나 순수 함수 역시 세 프로세스에서 사용할 수 있는 환경 독립성을 유지한다.
 - 업무 모듈 간 불필요한 내부 참조와 순환 의존을 피하고, 여러 업무에서 공유할 가치가 실제로 확인된 계약만 공통 영역으로 올린다.
 - 같은 의미의 업무 상태 코드와 파생 타입을 서로 독립적으로 중복 정의하지 않는다.
@@ -652,12 +652,13 @@ src/
 
 ### 11.3. 구현된 계약
 
-| 채널           | 공개 API                    | 반환 타입                           |
-| -------------- | --------------------------- | ----------------------------------- |
-| app:getVersion | window.api.app.getVersion() | Promise<ApiResult<string>>          |
-| app:getInfo    | window.api.app.getInfo()    | Promise<ApiResult<AppInfoResponse>> |
+| 채널                | 공개 API                                | 반환 타입                           |
+| ------------------- | --------------------------------------- | ----------------------------------- |
+| app:getVersion      | window.api.app.getVersion()             | Promise<ApiResult<string>>          |
+| app:getInfo         | window.api.app.getInfo()                | Promise<ApiResult<AppInfoResponse>> |
+| logging:reportError | window.api.logging.reportError(request) | Promise<ApiResult<void>>            |
 
-AppInfoResponse는 name과 version 문자열 필드를 가지며, AppAPI는 두 조회 메서드를 정의한다. 최상위 API 인터페이스의 app 속성은 AppAPI 타입이다.
+AppInfoResponse는 name과 version 문자열 필드를 가지며, AppAPI는 두 조회 메서드를 정의한다. 최상위 API 인터페이스의 app 속성은 AppAPI 타입이며, Stage 04-01에서 logging 속성(LoggingAPI)을 추가하였다.
 
 ```mermaid
 flowchart LR
@@ -668,7 +669,7 @@ flowchart LR
     M -.-> S
 ```
 
-실제 노출 객체는 { app: appApi } 형태로 구성하고, 전역 타입 선언과 구현체가 동일한 API 계약을 사용하도록 한다. 전역 타입 선언 자체는 런타임 객체를 생성하지 않는다. app 네임스페이스 누락 문제는 객체 구조를 수정하여 해결하였다.
+실제 노출 객체는 { app: appApi, logging: loggingApi } 형태로 구성하고, 전역 타입 선언과 구현체가 동일한 API 계약을 사용하도록 한다. 전역 타입 선언 자체는 런타임 객체를 생성하지 않는다. app 네임스페이스 누락 문제는 객체 구조를 수정하여 해결하였다.
 
 ### 11.4. 검증 결과 및 제한 사항
 
@@ -680,7 +681,7 @@ flowchart LR
 
 ## 12. 초기 코드 리팩토링 및 구현 검증
 
-### 12.1. 현재 구현된 소스 구조
+### 12.1. Stage 02 당시 구현된 소스 구조
 
 실습 02-08~10에서는 설계한 구조 중 기존 기능, 공통 오류 처리 및 보안에 필요한 파일만 구현하였다. 아래는 실습에서 확인한 핵심 파일 기준이며 모든 보조 파일과 자산을 포함하는 전체 파일 목록은 아니다.
 
@@ -737,7 +738,7 @@ src/
             └── app.api.contract.ts
 ```
 
-핵심 업무 모듈, DB 인프라, 공통 UI 및 라우터 등은 목표 구조로 유지하며 실제 기능 구현 시 추가한다.
+위 목록은 Stage 02 시점의 기록이다. Stage 03 DB 인프라 및 엔티티는 데이터베이스 설계서, 공통 로깅 확장은 12.5절을 참조한다. 공통 UI 및 라우터는 후속 구현 범위이다.
 
 ### 12.2. Main Process 책임 분리
 
@@ -784,7 +785,7 @@ useAppInfo는 data (AppInfoResponse 또는 null), isLoading (boolean), error (st
 
 ### 12.3.1. 공통 응답 및 예외 처리
 
-ADR-0002에서 Main 내부 예외 + IPC 경계 Result 변환(C안)을 채택하였다. Handler의 업무 콜백은 데이터 반환 또는 AppError/기타 예외를 발생시킨다. withIpcHandler는 성공 시 success(), 예외 시 handleError()를 호출한다. 예상하지 못한 예외는 Main에서 기록하고 일반화한 메시지를 전달한다. Preload는 결과를 그대로 반환하고 Renderer는 success 분기와 Promise reject 처리를 분리한다. 현재 wrapper는 IpcMainInvokeEvent를 받아 발신자를 검증하고 거부 시 FORBIDDEN 실패 객체를 직접 반환한다. 검증 성공 후 인자 없는 업무 콜백을 실행한다. 업무 요청 인자·런타임 검증 및 트랜잭션 설계는 후속 범위이다.
+ADR-0002에서 Main 내부 예외 + IPC 경계 Result 변환(C안)을 채택하였다. Handler의 업무 콜백은 데이터 반환 또는 AppError/기타 예외를 발생시킨다. withIpcHandler는 성공 시 success(), 예외 시 handleError()를 호출한다. 예상하지 못한 예외는 Main에서 기록하고 일반화한 메시지를 전달한다. Preload는 결과를 그대로 반환하고 Renderer는 success 분기와 Promise reject 처리를 분리한다. Stage 02 wrapper는 IpcMainInvokeEvent를 검증하고 성공 시 인자 없는 콜백을 실행했다. Stage 04-01에서는 Rest Parameter를 추가해 인자 전달을 지원하고 Logging Handler에 런타임 검증을 적용하였다(12.5절). 업무 공통 Schema 검증 및 업무 트랜잭션 설계는 후속 범위이다.
 
 ### 12.4. 검증 결과
 
@@ -799,6 +800,61 @@ ADR-0002에서 Main 내부 예외 + IPC 경계 Result 변환(C안)을 채택하�
 | 빌드 결과 미리보기      | npm run start                                   | 정상 (사용자 보고) |
 
 기존 기능을 유지하면서 책임 분리를 완료하였다. 위 검증은 사용자 로컬 환경의 완료 보고를 근거로 기록하며, 최종 소스 전문이나 실행 로그 및 출력 파일을 별도로 확인한 것은 아니다. Windows 설치 파일 생성·설치·배포 검증은 이번 범위에 포함되지 않는다.
+
+### 12.5. Stage 04-01 공통 로깅 확장
+
+아래는 이번 실습으로 추가 또는 변경된 주요 파일이다. 기존 Stage 03 DB 인프라와 업무 엔티티는 유지한다.
+
+```text
+src/
+├── main/
+│   ├── common/
+│   │   └── logging/
+│   │       └── logger.ts
+│   └── ipc/
+│       ├── handlers/
+│       │   └── logging.handler.ts
+│       ├── register-handlers.ts
+│       └── wrappers/
+│           └── ipc-handler.wrapper.ts
+├── preload/
+│   ├── apis/
+│   │   └── logging.api.ts
+│   └── index.ts
+├── renderer/src/
+│   ├── common/
+│   │   ├── components/
+│   │   │   └── ErrorBoundary.tsx
+│   │   └── logging/
+│   │       ├── renderer-logger.ts
+│   │       └── global-error-handler.ts
+│   └── main.tsx
+└── shared/
+    ├── dtos/
+    │   └── renderer-error.dto.ts
+    └── ipc/
+        ├── channels.ts
+        ├── api.contract.ts
+        └── contracts/
+            └── logging.api.contract.ts
+```
+
+| 파일                                                  | 책임                                                           |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| `main/common/logging/logger.ts`                       | 공통 electron-log 설정, 레벨, 포맷, 경로, 로테이션             |
+| `main/ipc/handlers/logging.handler.ts`                | 오류 보고 등록, unknown 요청 Type Guard 및 Renderer Scope 기록 |
+| `main/ipc/wrappers/ipc-handler.wrapper.ts`            | Generic Tuple 인자 전달, Sender 검증, ApiResult 변환           |
+| `preload/apis/logging.api.ts`                         | 명시된 REPORT_ERROR 채널 invoke                                |
+| `renderer/src/common/logging/renderer-logger.ts`      | 오류 유형 분류, IPC 호출, 로깅 실패 처리                       |
+| `renderer/src/common/logging/global-error-handler.ts` | 전역 error·unhandledrejection 이벤트 등록 및 해제              |
+| `renderer/src/common/components/ErrorBoundary.tsx`    | React 오류 기록 및 대체 화면                                   |
+| `renderer/src/main.tsx`                               | 오류 이벤트 초기화, HMR 해제, App Error Boundary 적용          |
+| `shared/dtos/renderer-error.dto.ts`                   | 런타임 허용 값 배열 및 파생 타입, 요청 DTO                     |
+| `shared/ipc/contracts/logging.api.contract.ts`        | LoggingAPI 계약                                                |
+
+Main 기존 console 호출을 공통 인스턴스의 Scope 기반 로그로 전환했다. `index.ts`, 공통 오류·보안 검사기, DB 생명주기·마이그레이션, Window 모듈이 해당 인스턴스를 참조한다. `API` 객체는 `app: appApi` 및 `logging: loggingApi`를 노출하며 기존 `index.d.ts`는 동일 통합 계약을 참조한다.
+
+검증: 최종 소스 확인, Node/Web 타입 검사 및 ESLint 종료 코드 0. Renderer 실행 검증은 사용자 보고 기준이다. 운영 레벨·로테이션·최종 빌드·커밋은 미검증이다. 상세 정책은 [ADR-0004](adr/0004-logging-strategy.md)를 참조한다.
 
 ## 13. 후속 설계 및 반영 계획
 
@@ -830,3 +886,4 @@ ADR-0002에서 Main 내부 예외 + IPC 경계 Result 변환(C안)을 채택하�
 | v0.7.0 | 2026-12-21 | 초기 코드 리팩토링 실구조, 책임 분리 및 Alias·정적 검사·프로덕션 번들 검증 결과 추가        |
 | v0.8.0 | 2026-12-21 | ADR-0002 공통 응답·예외 처리 결정, 공통 파일 구조, API 반환 타입 및 Renderer 상태 처리 반영 |
 | v1.0.0 | 2026-12-22 | Stage 02 기준선, 최종 구조 및 보안 파일·발신자 검증 반영                                    |
+| v1.1.0 | 2026-12-31 | Stage 04-01 공통 로깅, Renderer 오류 감지, IPC 계약 및 구조 반영                            |
