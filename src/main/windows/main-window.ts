@@ -4,6 +4,9 @@ import { registerTrustedRenderer } from '@main/common/security/ipc-sender.valida
 import { BrowserWindow, shell } from 'electron'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
+import { logger } from '@main/common/logging/logger'
+
+const windowLogger = logger.scope('Window')
 
 export function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -34,8 +37,8 @@ export function createWindow(): void {
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
     if (isAllowedExternalUrl(details.url)) {
-      shell.openExternal(details.url).catch((error: unknown) => {
-        console.error(error)
+      shell.openExternal(details.url).catch(() => {
+        windowLogger.error('Failed to open external URL')
       })
     }
 

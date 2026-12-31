@@ -1,4 +1,7 @@
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
+import { logger } from '@main/common/logging/logger'
+
+const securityLogger = logger.scope('Security')
 
 const trustedRenderers = new WeakMap<WebContents, string>()
 
@@ -31,8 +34,8 @@ export const isTrustedIpcSender = (event: IpcMainInvokeEvent): boolean => {
     }
 
     return false
-  } catch (error) {
-    console.error(error)
+  } catch {
+    securityLogger.warn('IPC sender validation failed')
     return false
   }
 }

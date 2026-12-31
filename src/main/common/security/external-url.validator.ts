@@ -1,4 +1,7 @@
 import { ALLOWED_EXTERNAL_ORIGINS } from '@main/config/security.config'
+import { logger } from '@main/common/logging/logger'
+
+const securityLogger = logger.scope('Security')
 
 export const isAllowedExternalUrl = (url: string): boolean => {
   try {
@@ -13,8 +16,8 @@ export const isAllowedExternalUrl = (url: string): boolean => {
     if (!ALLOWED_EXTERNAL_ORIGINS.includes(parsedUrl.origin)) return false
 
     return true
-  } catch (e) {
-    console.error(e)
+  } catch {
+    securityLogger.warn('External URL validation failed')
     return false
   }
 }

@@ -3,6 +3,10 @@ import { app, BrowserWindow } from 'electron'
 import { createWindow } from '@main/windows/main-window'
 import { bootstrap } from '@main/bootstrap/bootstrap'
 import { closeDatabase } from '@main/infra/database/database.lifecycle'
+import { logger } from '@main/common/logging/logger'
+
+const bootstrapLogger = logger.scope('Bootstrap')
+const databaseLogger = logger.scope('Database')
 
 let isClosingDatabase = false
 let canQuit = false
@@ -10,14 +14,20 @@ let canQuit = false
 app
   .whenReady()
   .then(async () => {
+    logger.info('Log file:', logger.transports.file.getFile().path)
+
+    bootstrapLogger.info('Initializing application')
+
     await bootstrap()
+
+    bootstrapLogger.info('Application initialized')
 
     app.on('activate', function () {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
   })
   .catch((error: unknown) => {
-    console.error('[Bootstrap] Initialization failed:', error)
+    bootstrapLogger.error('Initialization failed:', error)
     app.quit()
   })
 
@@ -40,10 +50,10 @@ app.on('will-quit', (event) => {
 
   void closeDatabase()
     .then(() => {
-      console.log('[Database] Connection closed')
+      databaseLogger.info('Connection closed')
     })
     .catch((error: unknown) => {
-      console.error('[Database] Failed to close connection:', error)
+      databaseLogger.error('Failed to close connection:', error)
     })
     .finally(() => {
       canQuit = true

@@ -3,6 +3,9 @@ import { DataSource } from 'typeorm'
 import { getDatabaseDirectory } from '@main/infra/database/database.config'
 import { createDataSource } from '@main/infra/database/data-source'
 import { applyDatabasePragmas } from '@main/infra/database/database.pragmas'
+import { logger } from '@main/common/logging/logger'
+
+const databaseLogger = logger.scope('Database')
 
 let dataSource: DataSource | null = null
 
@@ -28,7 +31,7 @@ export const initializeDatabase = async (): Promise<void> => {
       try {
         await source.destroy()
       } catch (cleanupError) {
-        console.error('[Database] Failed to clean up connection:', cleanupError)
+        databaseLogger.error('Failed to clean up connection:', cleanupError)
       }
     }
 

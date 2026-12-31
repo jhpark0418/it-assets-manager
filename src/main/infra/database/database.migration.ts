@@ -1,4 +1,7 @@
 import { getDataSource } from './database.lifecycle'
+import { logger } from '@main/common/logging/logger'
+
+const databaseLogger = logger.scope('Database')
 
 export const runDatabaseMigrations = async (): Promise<void> => {
   const dataSource = getDataSource()
@@ -7,9 +10,9 @@ export const runDatabaseMigrations = async (): Promise<void> => {
     transaction: 'all'
   })
 
-  console.log(`[Database] Executed migrations: ${migrations.length}`)
+  databaseLogger.info(`Executed migrations: ${migrations.length}`)
 
   for (const migration of migrations) {
-    console.log(`[Database] Migration executed: ${migration.name}`)
+    databaseLogger.info(`Migration executed: ${migration.name}`)
   }
 }
